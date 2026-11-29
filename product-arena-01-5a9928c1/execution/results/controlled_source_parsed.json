@@ -1,0 +1,1170 @@
+{
+ "schema": "sci-pdf-reading-parse/parsed/v3",
+ "case_id": "controlled-translation-pdf",
+ "source": "controlled_translation.pdf",
+ "pages": [
+  {
+   "page": 1,
+   "width": 612.0,
+   "height": 792.0,
+   "column_bounds": [],
+   "n_blocks": 10,
+   "n_tables": 1,
+   "n_figures": 0,
+   "status": "ok"
+  },
+  {
+   "page": 2,
+   "width": 612.0,
+   "height": 792.0,
+   "column_bounds": [],
+   "n_blocks": 6,
+   "n_tables": 0,
+   "n_figures": 0,
+   "status": "ok"
+  }
+ ],
+ "document": {
+  "title_block_id": "p1_b0",
+  "title": "Controlled Translation of Perovskite Stability",
+  "author_block_ids": [],
+  "authors": [],
+  "affiliation_block_ids": [],
+  "affiliations": [],
+  "abstract_block_ids": [
+   "p1_b1"
+  ],
+  "abstract": "Abstract—This controlled document tests terminology, numbers, citations, tables and formulas during evidence-anchored\nscientific translation.",
+  "sections": [
+   {
+    "id": "p1_b2",
+    "number": "1",
+    "title": "1. Methods",
+    "level": 1,
+    "parent_id": null,
+    "section_path": [
+     "1. Methods"
+    ],
+    "page": 1,
+    "bbox": [
+     50.0,
+     105.3,
+     102.23,
+     119.07
+    ],
+    "reading_order": 3
+   },
+   {
+    "id": "p2_b0",
+    "number": "2",
+    "title": "2. Results",
+    "level": 1,
+    "parent_id": null,
+    "section_path": [
+     "2. Results"
+    ],
+    "page": 2,
+    "bbox": [
+     50.0,
+     51.3,
+     97.24,
+     65.07
+    ],
+    "reading_order": 11
+   },
+   {
+    "id": "p2_b1",
+    "number": null,
+    "title": "Although the perovskite solar cell shows only a 2.0% loss, this result is not universal [2].",
+    "level": 1,
+    "parent_id": null,
+    "section_path": [
+     "Although the perovskite solar cell shows only a 2.0% loss, this result is not universal [2]."
+    ],
+    "page": 2,
+    "bbox": [
+     50.0,
+     72.32,
+     399.15,
+     84.69
+    ],
+    "reading_order": 12
+   },
+   {
+    "id": "p2_b2",
+    "number": null,
+    "title": "References",
+    "level": 1,
+    "parent_id": null,
+    "section_path": [
+     "References"
+    ],
+    "page": 2,
+    "bbox": [
+     50.0,
+     103.3,
+     103.91,
+     117.07
+    ],
+    "reading_order": 13
+   }
+  ],
+  "counts": {
+   "references": 2,
+   "footnotes": 0,
+   "captions": 1,
+   "figures": 0,
+   "tables": 1,
+   "equations": 1
+  }
+ },
+ "blocks": [
+  {
+   "id": "p1_b9",
+   "page": 1,
+   "bbox": [
+    303.78,
+    758.4,
+    308.22,
+    769.39
+   ],
+   "text": "1",
+   "raw_text": "1",
+   "role": "footer",
+   "column": -1,
+   "reading_order": -1,
+   "font_size": 8.0,
+   "n_chars": 1,
+   "flags": [],
+   "source_ids": [
+    "p1_b9"
+   ],
+   "source_line_ids": [
+    "p1_b9_l0"
+   ],
+   "line_count": 1,
+   "bold_ratio": 0.0,
+   "level": null,
+   "number": null,
+   "parent_id": null,
+   "section_path": [],
+   "container_id": null,
+   "continuation_of": null,
+   "spans": []
+  },
+  {
+   "id": "p1_b0",
+   "page": 1,
+   "bbox": [
+    50.0,
+    35.95,
+    370.91,
+    56.6
+   ],
+   "text": "Controlled Translation of Perovskite Stability",
+   "raw_text": "Controlled Translation of Perovskite Stability",
+   "role": "title",
+   "column": -1,
+   "reading_order": 1,
+   "font_size": 15.0,
+   "n_chars": 46,
+   "flags": [
+    "front_matter"
+   ],
+   "source_ids": [
+    "p1_b0"
+   ],
+   "source_line_ids": [
+    "p1_b0_l0"
+   ],
+   "line_count": 1,
+   "bold_ratio": 1.0,
+   "level": null,
+   "number": null,
+   "parent_id": null,
+   "section_path": [],
+   "container_id": null,
+   "continuation_of": null,
+   "spans": [
+    {
+     "text": "Controlled Translation of Perovskite Stability",
+     "bbox": [
+      50.0,
+      35.95,
+      370.91,
+      56.6
+     ],
+     "font": "Helvetica-Bold",
+     "size": 15.0,
+     "flags": 16,
+     "origin": [
+      50.0,
+      52.0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p1_b1",
+   "page": 1,
+   "bbox": [
+    50.0,
+    72.32,
+    531.19,
+    96.69
+   ],
+   "text": "Abstract—This controlled document tests terminology, numbers, citations, tables and formulas during evidence-anchored\nscientific translation.",
+   "raw_text": "Abstract—This controlled document tests terminology, numbers, citations, tables and formulas during evidence-anchored\nscientific translation.",
+   "role": "abstract",
+   "column": -1,
+   "reading_order": 2,
+   "font_size": 9.0,
+   "n_chars": 141,
+   "flags": [],
+   "source_ids": [
+    "p1_b1"
+   ],
+   "source_line_ids": [
+    "p1_b1_l0",
+    "p1_b1_l1"
+   ],
+   "line_count": 2,
+   "bold_ratio": 0.0,
+   "level": null,
+   "number": null,
+   "parent_id": null,
+   "section_path": [],
+   "container_id": null,
+   "continuation_of": null,
+   "spans": [
+    {
+     "text": "Abstract—This controlled document tests terminology, numbers, citations, tables and formulas during evidence-anchored",
+     "bbox": [
+      50.0,
+      72.32,
+      531.19,
+      84.69
+     ],
+     "font": "Helvetica",
+     "size": 9.0,
+     "flags": 0,
+     "origin": [
+      50.0,
+      82.0
+     ]
+    },
+    {
+     "text": "scientific translation.",
+     "bbox": [
+      50.0,
+      84.32,
+      131.03,
+      96.69
+     ],
+     "font": "Helvetica",
+     "size": 9.0,
+     "flags": 0,
+     "origin": [
+      50.0,
+      94.0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p1_b2",
+   "page": 1,
+   "bbox": [
+    50.0,
+    105.3,
+    102.23,
+    119.07
+   ],
+   "text": "1. Methods",
+   "raw_text": "1. Methods",
+   "role": "heading",
+   "column": 0,
+   "reading_order": 3,
+   "font_size": 10.0,
+   "n_chars": 10,
+   "flags": [
+    "section_index:0"
+   ],
+   "source_ids": [
+    "p1_b2"
+   ],
+   "source_line_ids": [
+    "p1_b2_l0"
+   ],
+   "line_count": 1,
+   "bold_ratio": 1.0,
+   "level": 1,
+   "number": "1",
+   "parent_id": null,
+   "section_path": [
+    "1. Methods"
+   ],
+   "container_id": null,
+   "continuation_of": null,
+   "spans": [
+    {
+     "text": "1. Methods",
+     "bbox": [
+      50.0,
+      105.3,
+      102.23,
+      119.07
+     ],
+     "font": "Helvetica-Bold",
+     "size": 10.0,
+     "flags": 16,
+     "origin": [
+      50.0,
+      116.0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p1_b3",
+   "page": 1,
+   "bbox": [
+    50.0,
+    126.32,
+    539.83,
+    150.69
+   ],
+   "text": "The perovskite solar cell retains 95.0% of its initial efficiency after 1000 h at 25 °C [1]. However, the unencapsulated device\ndoes not retain stability under humidity.",
+   "raw_text": "The perovskite solar cell retains 95.0% of its initial efficiency after 1000 h at 25 °C [1]. However, the unencapsulated device\ndoes not retain stability under humidity.",
+   "role": "body",
+   "column": -1,
+   "reading_order": 4,
+   "font_size": 9.0,
+   "n_chars": 169,
+   "flags": [],
+   "source_ids": [
+    "p1_b3"
+   ],
+   "source_line_ids": [
+    "p1_b3_l0",
+    "p1_b3_l1"
+   ],
+   "line_count": 2,
+   "bold_ratio": 0.0,
+   "level": null,
+   "number": null,
+   "parent_id": null,
+   "section_path": [
+    "1. Methods"
+   ],
+   "container_id": null,
+   "continuation_of": null,
+   "spans": []
+  },
+  {
+   "id": "p1_b4",
+   "page": 1,
+   "bbox": [
+    60.0,
+    162.32,
+    127.78,
+    174.69
+   ],
+   "text": "PCE = 18.5% (1)",
+   "raw_text": "PCE = 18.5% (1)",
+   "role": "equation",
+   "column": 0,
+   "reading_order": 5,
+   "font_size": 9.0,
+   "n_chars": 15,
+   "flags": [
+    "math"
+   ],
+   "source_ids": [
+    "p1_b4"
+   ],
+   "source_line_ids": [
+    "p1_b4_l0"
+   ],
+   "line_count": 1,
+   "bold_ratio": 0.0,
+   "level": null,
+   "number": null,
+   "parent_id": null,
+   "section_path": [
+    "1. Methods"
+   ],
+   "container_id": null,
+   "continuation_of": null,
+   "spans": [
+    {
+     "text": "PCE = 18.5% (1)",
+     "bbox": [
+      60.0,
+      162.32,
+      127.78,
+      174.69
+     ],
+     "font": "Helvetica",
+     "size": 9.0,
+     "flags": 0,
+     "origin": [
+      60.0,
+      172.0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p1_b5",
+   "page": 1,
+   "bbox": [
+    50.0,
+    191.4,
+    213.18,
+    202.39
+   ],
+   "text": "Table 1. Controlled parameters for translation.",
+   "raw_text": "Table 1. Controlled parameters for translation.",
+   "role": "caption",
+   "column": 0,
+   "reading_order": 6,
+   "font_size": 8.0,
+   "n_chars": 47,
+   "flags": [],
+   "source_ids": [
+    "p1_b5"
+   ],
+   "source_line_ids": [
+    "p1_b5_l0"
+   ],
+   "line_count": 1,
+   "bold_ratio": 0.0,
+   "level": null,
+   "number": null,
+   "parent_id": null,
+   "section_path": [
+    "1. Methods"
+   ],
+   "container_id": null,
+   "continuation_of": null,
+   "spans": []
+  },
+  {
+   "id": "p1_b6",
+   "page": 1,
+   "bbox": [
+    54.0,
+    216.4,
+    408.22,
+    227.39
+   ],
+   "text": "Parameter\nValue\nUnit",
+   "raw_text": "Parameter\nValue\nUnit",
+   "role": "table_text",
+   "column": 0,
+   "reading_order": 7,
+   "font_size": 8.0,
+   "n_chars": 20,
+   "flags": [],
+   "source_ids": [
+    "p1_b6"
+   ],
+   "source_line_ids": [
+    "p1_b6_l0",
+    "p1_b6_l1",
+    "p1_b6_l2"
+   ],
+   "line_count": 3,
+   "bold_ratio": 0.0,
+   "level": null,
+   "number": null,
+   "parent_id": null,
+   "section_path": [],
+   "container_id": "p1_t0",
+   "continuation_of": null,
+   "spans": []
+  },
+  {
+   "id": "p1_b7",
+   "page": 1,
+   "bbox": [
+    54.0,
+    238.4,
+    403.78,
+    249.39
+   ],
+   "text": "Bandgap\n1.55\neV",
+   "raw_text": "Bandgap\n1.55\neV",
+   "role": "table_text",
+   "column": 0,
+   "reading_order": 8,
+   "font_size": 8.0,
+   "n_chars": 15,
+   "flags": [],
+   "source_ids": [
+    "p1_b7"
+   ],
+   "source_line_ids": [
+    "p1_b7_l0",
+    "p1_b7_l1",
+    "p1_b7_l2"
+   ],
+   "line_count": 3,
+   "bold_ratio": 0.0,
+   "level": null,
+   "number": null,
+   "parent_id": null,
+   "section_path": [],
+   "container_id": "p1_t0",
+   "continuation_of": null,
+   "spans": []
+  },
+  {
+   "id": "p1_b8",
+   "page": 1,
+   "bbox": [
+    54.0,
+    260.4,
+    405.11,
+    271.39
+   ],
+   "text": "Thickness\n500\nnm",
+   "raw_text": "Thickness\n500\nnm",
+   "role": "table_text",
+   "column": 0,
+   "reading_order": 9,
+   "font_size": 8.0,
+   "n_chars": 16,
+   "flags": [],
+   "source_ids": [
+    "p1_b8"
+   ],
+   "source_line_ids": [
+    "p1_b8_l0",
+    "p1_b8_l1",
+    "p1_b8_l2"
+   ],
+   "line_count": 3,
+   "bold_ratio": 0.0,
+   "level": null,
+   "number": null,
+   "parent_id": null,
+   "section_path": [],
+   "container_id": "p1_t0",
+   "continuation_of": null,
+   "spans": []
+  },
+  {
+   "id": "p2_b5",
+   "page": 2,
+   "bbox": [
+    303.78,
+    758.4,
+    308.22,
+    769.39
+   ],
+   "text": "2",
+   "raw_text": "2",
+   "role": "footer",
+   "column": -1,
+   "reading_order": -1,
+   "font_size": 8.0,
+   "n_chars": 1,
+   "flags": [],
+   "source_ids": [
+    "p2_b5"
+   ],
+   "source_line_ids": [
+    "p2_b5_l0"
+   ],
+   "line_count": 1,
+   "bold_ratio": 0.0,
+   "level": null,
+   "number": null,
+   "parent_id": null,
+   "section_path": [],
+   "container_id": null,
+   "continuation_of": null,
+   "spans": []
+  },
+  {
+   "id": "p2_b0",
+   "page": 2,
+   "bbox": [
+    50.0,
+    51.3,
+    97.24,
+    65.07
+   ],
+   "text": "2. Results",
+   "raw_text": "2. Results",
+   "role": "heading",
+   "column": 0,
+   "reading_order": 11,
+   "font_size": 10.0,
+   "n_chars": 10,
+   "flags": [
+    "section_index:1"
+   ],
+   "source_ids": [
+    "p2_b0"
+   ],
+   "source_line_ids": [
+    "p2_b0_l0"
+   ],
+   "line_count": 1,
+   "bold_ratio": 1.0,
+   "level": 1,
+   "number": "2",
+   "parent_id": null,
+   "section_path": [
+    "2. Results"
+   ],
+   "container_id": null,
+   "continuation_of": null,
+   "spans": [
+    {
+     "text": "2. Results",
+     "bbox": [
+      50.0,
+      51.3,
+      97.24,
+      65.07
+     ],
+     "font": "Helvetica-Bold",
+     "size": 10.0,
+     "flags": 16,
+     "origin": [
+      50.0,
+      62.0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p2_b1",
+   "page": 2,
+   "bbox": [
+    50.0,
+    72.32,
+    399.15,
+    84.69
+   ],
+   "text": "Although the perovskite solar cell shows only a 2.0% loss, this result is not universal [2].",
+   "raw_text": "Although the perovskite solar cell shows only a 2.0% loss, this result is not universal [2].",
+   "role": "heading",
+   "column": 0,
+   "reading_order": 12,
+   "font_size": 9.0,
+   "n_chars": 92,
+   "flags": [
+    "section_index:2"
+   ],
+   "source_ids": [
+    "p2_b1"
+   ],
+   "source_line_ids": [
+    "p2_b1_l0"
+   ],
+   "line_count": 1,
+   "bold_ratio": 0.0,
+   "level": 1,
+   "number": null,
+   "parent_id": null,
+   "section_path": [
+    "Although the perovskite solar cell shows only a 2.0% loss, this result is not universal [2]."
+   ],
+   "container_id": null,
+   "continuation_of": null,
+   "spans": [
+    {
+     "text": "Although the perovskite solar cell shows only a 2.0% loss, this result is not universal [2].",
+     "bbox": [
+      50.0,
+      72.32,
+      399.15,
+      84.69
+     ],
+     "font": "Helvetica",
+     "size": 9.0,
+     "flags": 0,
+     "origin": [
+      50.0,
+      82.0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p2_b2",
+   "page": 2,
+   "bbox": [
+    50.0,
+    103.3,
+    103.91,
+    117.07
+   ],
+   "text": "References",
+   "raw_text": "References",
+   "role": "heading",
+   "column": 0,
+   "reading_order": 13,
+   "font_size": 10.0,
+   "n_chars": 10,
+   "flags": [
+    "references_heading",
+    "section_index:3"
+   ],
+   "source_ids": [
+    "p2_b2"
+   ],
+   "source_line_ids": [
+    "p2_b2_l0"
+   ],
+   "line_count": 1,
+   "bold_ratio": 1.0,
+   "level": 1,
+   "number": null,
+   "parent_id": null,
+   "section_path": [
+    "References"
+   ],
+   "container_id": null,
+   "continuation_of": null,
+   "spans": [
+    {
+     "text": "References",
+     "bbox": [
+      50.0,
+      103.3,
+      103.91,
+      117.07
+     ],
+     "font": "Helvetica-Bold",
+     "size": 10.0,
+     "flags": 16,
+     "origin": [
+      50.0,
+      114.0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p2_b3",
+   "page": 2,
+   "bbox": [
+    50.0,
+    125.4,
+    151.38,
+    136.39
+   ],
+   "text": "[1] Controlled reference one.",
+   "raw_text": "[1] Controlled reference one.",
+   "role": "reference",
+   "column": 0,
+   "reading_order": 14,
+   "font_size": 8.0,
+   "n_chars": 29,
+   "flags": [],
+   "source_ids": [
+    "p2_b3"
+   ],
+   "source_line_ids": [
+    "p2_b3_l0"
+   ],
+   "line_count": 1,
+   "bold_ratio": 0.0,
+   "level": null,
+   "number": null,
+   "parent_id": null,
+   "section_path": [
+    "References"
+   ],
+   "container_id": null,
+   "continuation_of": null,
+   "spans": []
+  },
+  {
+   "id": "p2_b4",
+   "page": 2,
+   "bbox": [
+    50.0,
+    140.4,
+    150.49,
+    151.39
+   ],
+   "text": "[2] Controlled reference two.",
+   "raw_text": "[2] Controlled reference two.",
+   "role": "reference",
+   "column": 0,
+   "reading_order": 15,
+   "font_size": 8.0,
+   "n_chars": 29,
+   "flags": [],
+   "source_ids": [
+    "p2_b4"
+   ],
+   "source_line_ids": [
+    "p2_b4_l0"
+   ],
+   "line_count": 1,
+   "bold_ratio": 0.0,
+   "level": null,
+   "number": null,
+   "parent_id": null,
+   "section_path": [
+    "References"
+   ],
+   "container_id": null,
+   "continuation_of": null,
+   "spans": []
+  }
+ ],
+ "tables": [
+  {
+   "id": "p1_t0",
+   "page": 1,
+   "pages": [
+    1
+   ],
+   "bbox": [
+    50.0,
+    210.0,
+    520.0,
+    276.0
+   ],
+   "n_rows": 3,
+   "n_cols": 3,
+   "cells": [
+    {
+     "row": 0,
+     "col": 0,
+     "text": "Parameter",
+     "bbox": [
+      50.0,
+      210.0,
+      230.0,
+      232.0
+     ],
+     "row_span": 1,
+     "col_span": 1,
+     "covered_by": null
+    },
+    {
+     "row": 0,
+     "col": 1,
+     "text": "Value",
+     "bbox": [
+      230.0,
+      210.0,
+      390.0,
+      232.0
+     ],
+     "row_span": 1,
+     "col_span": 1,
+     "covered_by": null
+    },
+    {
+     "row": 0,
+     "col": 2,
+     "text": "Unit",
+     "bbox": [
+      390.0,
+      210.0,
+      520.0,
+      232.0
+     ],
+     "row_span": 1,
+     "col_span": 1,
+     "covered_by": null
+    },
+    {
+     "row": 1,
+     "col": 0,
+     "text": "Bandgap",
+     "bbox": [
+      50.0,
+      232.0,
+      230.0,
+      254.0
+     ],
+     "row_span": 1,
+     "col_span": 1,
+     "covered_by": null
+    },
+    {
+     "row": 1,
+     "col": 1,
+     "text": "1.55",
+     "bbox": [
+      230.0,
+      232.0,
+      390.0,
+      254.0
+     ],
+     "row_span": 1,
+     "col_span": 1,
+     "covered_by": null
+    },
+    {
+     "row": 1,
+     "col": 2,
+     "text": "eV",
+     "bbox": [
+      390.0,
+      232.0,
+      520.0,
+      254.0
+     ],
+     "row_span": 1,
+     "col_span": 1,
+     "covered_by": null
+    },
+    {
+     "row": 2,
+     "col": 0,
+     "text": "Thickness",
+     "bbox": [
+      50.0,
+      254.0,
+      230.0,
+      276.0
+     ],
+     "row_span": 1,
+     "col_span": 1,
+     "covered_by": null
+    },
+    {
+     "row": 2,
+     "col": 1,
+     "text": "500",
+     "bbox": [
+      230.0,
+      254.0,
+      390.0,
+      276.0
+     ],
+     "row_span": 1,
+     "col_span": 1,
+     "covered_by": null
+    },
+    {
+     "row": 2,
+     "col": 2,
+     "text": "nm",
+     "bbox": [
+      390.0,
+      254.0,
+      520.0,
+      276.0
+     ],
+     "row_span": 1,
+     "col_span": 1,
+     "covered_by": null
+    }
+   ],
+   "markdown": "| Parameter | Value | Unit |\n| --- | --- | --- |\n| Bandgap | 1.55 | eV |\n| Thickness | 500 | nm |",
+   "extractor": "pdfplumber",
+   "needs_review": false,
+   "segments": [],
+   "merged_into": null,
+   "reading_order": 7
+  }
+ ],
+ "figures": [],
+ "equations": [
+  {
+   "id": "p1_e4",
+   "source_block_id": "p1_b4",
+   "page": 1,
+   "bbox": [
+    60.0,
+    162.32,
+    127.78,
+    174.69
+   ],
+   "number": "1",
+   "unicode_text": "PCE = 18.5% (1)",
+   "raw_text": "PCE = 18.5% (1)",
+   "linear_text": "PCE = 18.5% (1)",
+   "scripts": [],
+   "spans": [
+    {
+     "text": "PCE = 18.5% (1)",
+     "bbox": [
+      60.0,
+      162.32,
+      127.78,
+      174.69
+     ],
+     "font": "Helvetica",
+     "size": 9.0,
+     "flags": 0,
+     "origin": [
+      60.0,
+      172.0
+     ]
+    }
+   ],
+   "needs_review": false,
+   "review_reason": null
+  }
+ ],
+ "reading_items": [
+  {
+   "kind": "block",
+   "id": "p1_b0",
+   "page": 1,
+   "bbox": [
+    50.0,
+    35.95,
+    370.91,
+    56.6
+   ]
+  },
+  {
+   "kind": "block",
+   "id": "p1_b1",
+   "page": 1,
+   "bbox": [
+    50.0,
+    72.32,
+    531.19,
+    96.69
+   ]
+  },
+  {
+   "kind": "block",
+   "id": "p1_b2",
+   "page": 1,
+   "bbox": [
+    50.0,
+    105.3,
+    102.23,
+    119.07
+   ]
+  },
+  {
+   "kind": "block",
+   "id": "p1_b3",
+   "page": 1,
+   "bbox": [
+    50.0,
+    126.32,
+    539.83,
+    150.69
+   ]
+  },
+  {
+   "kind": "block",
+   "id": "p1_b4",
+   "page": 1,
+   "bbox": [
+    60.0,
+    162.32,
+    127.78,
+    174.69
+   ]
+  },
+  {
+   "kind": "block",
+   "id": "p1_b5",
+   "page": 1,
+   "bbox": [
+    50.0,
+    191.4,
+    213.18,
+    202.39
+   ]
+  },
+  {
+   "kind": "table",
+   "id": "p1_t0",
+   "page": 1,
+   "bbox": [
+    50.0,
+    210.0,
+    520.0,
+    276.0
+   ]
+  },
+  {
+   "kind": "block",
+   "id": "p2_b0",
+   "page": 2,
+   "bbox": [
+    50.0,
+    51.3,
+    97.24,
+    65.07
+   ]
+  },
+  {
+   "kind": "block",
+   "id": "p2_b1",
+   "page": 2,
+   "bbox": [
+    50.0,
+    72.32,
+    399.15,
+    84.69
+   ]
+  },
+  {
+   "kind": "block",
+   "id": "p2_b2",
+   "page": 2,
+   "bbox": [
+    50.0,
+    103.3,
+    103.91,
+    117.07
+   ]
+  },
+  {
+   "kind": "block",
+   "id": "p2_b3",
+   "page": 2,
+   "bbox": [
+    50.0,
+    125.4,
+    151.38,
+    136.39
+   ]
+  },
+  {
+   "kind": "block",
+   "id": "p2_b4",
+   "page": 2,
+   "bbox": [
+    50.0,
+    140.4,
+    150.49,
+    151.39
+   ]
+  }
+ ],
+ "warnings": [],
+ "stats": {
+  "n_pages": 2,
+  "n_blocks": 16,
+  "n_tables": 1,
+  "n_figures": 0,
+  "n_equations": 1,
+  "n_body_chars": 169,
+  "n_total_chars": 651,
+  "roles": {
+   "abstract": 1,
+   "body": 1,
+   "caption": 1,
+   "equation": 1,
+   "footer": 2,
+   "heading": 4,
+   "reference": 2,
+   "table_text": 3,
+   "title": 1
+  }
+ }
+}

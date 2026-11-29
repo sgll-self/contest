@@ -1,0 +1,12 @@
+{
+  "_note": "EXAMPLE glossary from the public ResNet abstract demonstration; adapt terms to each actual document.",
+  "schema": "sci-literature-translation/glossary/v1",
+  "source_language": "en",
+  "target_language": "zh-CN",
+  "terms": [
+    {"source": "residual learning", "target": "残差学习"},
+    {"source": "residual functions", "target": "残差函数"},
+    {"source": "residual networks", "target": "残差网络"},
+    {"source": "residual nets", "target": "残差网络"}
+  ]
+}

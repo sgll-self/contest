@@ -1,0 +1,39 @@
+{
+ "schema": "sci-literature-translation/controlled-checks/v1",
+ "checks": {
+  "valid_translation_workflow": true,
+  "complete_aligned_coverage": true,
+  "contract_and_real_anchors": true,
+  "omitted_negation_requires_review": true,
+  "dehyphenated_translation_view_preserves_words": true,
+  "table_translation_shape_preserved": true,
+  "existing_translation_work_is_protected": true,
+  "missing_material_is_honest_failure": true,
+  "pdf_units_have_evidence_anchors": true,
+  "pdf_cross_page_reading_order": true,
+  "pdf_formula_and_table_detected": true,
+  "pdf_anchor_coverage": true,
+  "pdf_title_and_references_present": true
+ },
+ "negative_controls": {
+  "wrong_glossary_term_rejected": true,
+  "dropped_citation_rejected": true,
+  "changed_number_rejected": true,
+  "missing_unit_rejected": true,
+  "duplicate_unit_rejected": true,
+  "stale_source_hash_rejected": true,
+  "copied_source_rejected": true,
+  "empty_glossary_rejected": true,
+  "conflicting_glossary_rejected": true,
+  "table_row_deletion_rejected": true,
+  "preserved_formula_mutation_rejected": true,
+  "unknown_evidence_anchor_rejected": true
+ },
+ "passed": 13,
+ "total": 13,
+ "negative_passed": 12,
+ "negative_total": 12,
+ "all_passed": true,
+ "reference": "Runtime-generated controlled source and deliberately mutated translations; not official cases.",
+ "translation_quality_scope": "The valid translation is a controlled fixture. Checks measure mechanical validation, not general semantic quality."
+}

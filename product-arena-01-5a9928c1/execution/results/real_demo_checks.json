@@ -1,0 +1,16 @@
+{
+ "schema": "sci-literature-translation/real-demo/v1",
+ "source_url": "https://arxiv.org/pdf/1512.03385",
+ "sha256": "1e0651b6810ecba34a3dbc5b5b0209226f889004607c1f203540a48d64e5a93a",
+ "scope": "title and two abstract text blocks on page 1 only",
+ "checks": {
+  "real_demo_qa_and_contract": true,
+  "real_demo_full_scope": true,
+  "real_demo_anchors": true,
+  "real_demo_dehyphenation": true
+ },
+ "all_passed": true,
+ "qa_errors": 0,
+ "qa_warnings": 0,
+ "note": "Agent-authored public demonstration; no independent human translation score is claimed."
+}

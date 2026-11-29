@@ -1,0 +1,73 @@
+{
+ "answer": "标题与摘要的逐段中英对照见 bilingual.md；术语表和核验结果分别见 glossary.json 与 translation_qa.json。",
+ "case_id": "public-resnet-abstract",
+ "status": "success",
+ "sources": [
+  {
+   "unit_id": "d0:p1_b0",
+   "block_id": "p1_b0",
+   "table_id": null,
+   "page": 1,
+   "bbox": [
+    153.45,
+    105.92,
+    441.78,
+    120.27
+   ],
+   "document_sha256": "1e0651b6810ecba34a3dbc5b5b0209226f889004607c1f203540a48d64e5a93a"
+  },
+  {
+   "unit_id": "d0:p1_b2",
+   "block_id": "p1_b2",
+   "table_id": null,
+   "page": 1,
+   "bbox": [
+    145.99,
+    225.25,
+    190.48,
+    237.2
+   ],
+   "document_sha256": "1e0651b6810ecba34a3dbc5b5b0209226f889004607c1f203540a48d64e5a93a"
+  },
+  {
+   "unit_id": "d0:p1_b3",
+   "block_id": "p1_b3",
+   "table_id": null,
+   "page": 1,
+   "bbox": [
+    50.11,
+    246.05,
+    286.37,
+    423.38
+   ],
+   "document_sha256": "1e0651b6810ecba34a3dbc5b5b0209226f889004607c1f203540a48d64e5a93a"
+  },
+  {
+   "unit_id": "d0:p1_b4",
+   "block_id": "p1_b4",
+   "table_id": null,
+   "page": 1,
+   "bbox": [
+    50.11,
+    425.8,
+    286.37,
+    519.45
+   ],
+   "document_sha256": "1e0651b6810ecba34a3dbc5b5b0209226f889004607c1f203540a48d64e5a93a"
+  }
+ ],
+ "uncertainty": [],
+ "change_log": [
+  "translation_case initialized a contract-shaped checkpoint before reading materials",
+  "prepared 4 units from 1 materials in 1 batches; no translation fabricated",
+  "finalize wrote 4 aligned units; errors=0; warnings=0"
+ ],
+ "artifacts": {
+  "source_units": "source_units.md",
+  "bilingual": "bilingual.md",
+  "qa_report": "translation_qa.json",
+  "bilingual_json": "bilingual.json",
+  "glossary": "glossary.json",
+  "validation": "validation.json"
+ }
+}

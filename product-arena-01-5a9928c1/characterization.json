@@ -1,0 +1,128 @@
+{
+  "schema": "sci-literature-translation/characterization/v1",
+  "version": "1.0.0",
+  "deviations_from_paper": [
+    {
+      "target": "controlled_translation_workflow",
+      "metric": "exact_match",
+      "actual_value": 13,
+      "reference_value": 13,
+      "score": 1.0,
+      "evidence_artifact": "translation_checks",
+      "explanation": "All 13 controlled workflow, PDF-structure, scope-safety and anchor checks pass. These are local mechanical acceptance checks, not official-case points."
+    },
+    {
+      "target": "translation_mutation_controls",
+      "metric": "exact_match",
+      "actual_value": 12,
+      "reference_value": 12,
+      "score": 1.0,
+      "evidence_artifact": "translation_checks",
+      "explanation": "All 12 deliberate glossary, coverage, citation, number, hash, table, preserved-formula and evidence-anchor mutations are rejected or explicitly flagged."
+    },
+    {
+      "target": "public_real_abstract_demo",
+      "metric": "exact_match",
+      "actual_value": {
+        "units": 4,
+        "coverage": 1.0,
+        "qa_errors": 0,
+        "qa_warnings": 0,
+        "contract_valid": true
+      },
+      "reference_value": {
+        "units": 4,
+        "coverage": 1.0,
+        "qa_errors": 0,
+        "contract_valid": true
+      },
+      "score": 1.0,
+      "evidence_artifact": "real_demo_checks",
+      "explanation": "The public arXiv:1512.03385 title and abstract demonstration passes all mechanical checks. No independent human translation-quality score is claimed."
+    },
+    {
+      "target": "reproduction_runtime",
+      "metric": "physical_consistency",
+      "actual_value": {
+        "wall_time_s": 2.73,
+        "controlled_seconds": 0.8976,
+        "real_demo_seconds": 1.8271
+      },
+      "reference_value": {
+        "rule": "All reproduction acceptance gates complete without an official-case input or prepared official answer."
+      },
+      "score": 1.0,
+      "evidence_artifact": "metrics_json",
+      "explanation": "Measured script runtime on the current machine; platform model-inference time is excluded."
+    }
+  ],
+  "envelope": [
+    {
+      "param": "source_formats",
+      "values": ["text-layer PDF", "UTF-8 TXT", "UTF-8 MD"],
+      "tested": true
+    },
+    {
+      "param": "translation_direction",
+      "values": ["English to Simplified Chinese"],
+      "tested": true
+    },
+    {
+      "param": "controlled_units_per_case",
+      "min": 4,
+      "max": 4,
+      "unit": "aligned source/target units",
+      "tested": true
+    },
+    {
+      "param": "controlled_pdf_pages",
+      "min": 2,
+      "max": 2,
+      "unit": "pages with formula, table, references and cross-page order",
+      "tested": true
+    },
+    {
+      "param": "public_real_demo_scope",
+      "values": ["title", "abstract heading", "two abstract blocks on page 1"],
+      "tested": true
+    },
+    {
+      "param": "protected_tokens",
+      "values": ["numbers", "SI units", "numeric citations", "equation numbers", "inline math", "URL", "DOI"],
+      "tested": true
+    }
+  ],
+  "failure_modes": [
+    {
+      "condition": "missing source material",
+      "symptom": "result.status=failed and evidence.errors records that no source was found; task.md is never substituted for the paper.",
+      "evidence_artifact": "translation_checks"
+    },
+    {
+      "condition": "empty or conflicting glossary",
+      "symptom": "finalize reports empty_glossary or conflicting_glossary_term and returns a partial result.",
+      "evidence_artifact": "translation_checks"
+    },
+    {
+      "condition": "missing, duplicated or stale translation unit",
+      "symptom": "Coverage is incomplete or the affected ID/hash is rejected; no automatic source-text substitution is presented as translation.",
+      "evidence_artifact": "translation_checks"
+    },
+    {
+      "condition": "negation or discourse marker not detected in target",
+      "symptom": "semantic_cue_review warning requires source comparison; it is not automatically labelled a semantic error.",
+      "evidence_artifact": "translation_checks"
+    },
+    {
+      "condition": "image-only PDF page",
+      "symptom": "The parser reports an unreadable page; OCR or human transcription is required and no source sentence is invented.",
+      "evidence_artifact": "documented_limit"
+    },
+    {
+      "condition": "unverified general semantic translation quality",
+      "symptom": "Mechanical QA and the small public demo do not establish whole-document semantic accuracy; independent human review remains necessary.",
+      "evidence_artifact": "metrics_json"
+    }
+  ],
+  "sensitivity": []
+}

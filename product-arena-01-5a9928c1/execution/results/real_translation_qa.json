@@ -1,0 +1,14 @@
+{
+ "schema": "sci-literature-translation/qa/v1",
+ "case_id": "public-resnet-abstract",
+ "valid": true,
+ "n_units": 4,
+ "translate_total": 4,
+ "translate_complete": 4,
+ "coverage": 1.0,
+ "error_count": 0,
+ "warning_count": 0,
+ "errors": [],
+ "warnings": [],
+ "scope": "Mechanical coverage/glossary/token/table checks only; warnings are not semantic-quality scores."
+}

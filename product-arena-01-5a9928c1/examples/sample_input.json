@@ -1,0 +1,17 @@
+{
+  "_note": "EXAMPLE interface only; not an official fixed case. The PDF itself is a runtime input and is not bundled.",
+  "case_id": "public-resnet-abstract-demo",
+  "pdf_path": "examples/runtime_input.pdf",
+  "task": "Translate the title and abstract into Chinese. Preserve citations, numbers and formulas, and provide paragraph-level evidence anchors.",
+  "output_contract": {
+    "required": ["answer"],
+    "properties": {
+      "case_id": "string",
+      "answer": "string",
+      "sources": [{"unit_id": "string", "block_id": "string", "page": "int", "bbox": "[x0,y0,x1,y1]"}],
+      "status": "success|partial|failed",
+      "uncertainty": "list[string]",
+      "change_log": "list[string]"
+    }
+  }
+}

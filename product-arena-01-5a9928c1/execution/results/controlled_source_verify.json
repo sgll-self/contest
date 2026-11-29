@@ -1,0 +1,23 @@
+{
+ "schema": "sci-pdf-reading-parse/verify/v3",
+ "source": "controlled_translation.pdf",
+ "n_pages": 2,
+ "raw_nonws_chars": 571,
+ "content_nonws_chars": 527,
+ "recovered_nonws_chars": 569,
+ "char_recall": 1.0,
+ "char_recall_raw": 1.0797,
+ "raw_marginalia_chars": 44,
+ "leaked_marginalia_chars": 42,
+ "marginalia_leak": 0.9545,
+ "order_monotonic": 1.0,
+ "order_pairs_checked": 11,
+ "unreadable_pages": [],
+ "reading_anchor_coverage": 1.0,
+ "reading_anchor_errors": [],
+ "reference_type": "internal PDF text-layer diagnostic; not an independent ground-truth score",
+ "notes": [
+  "recovered>content raw: possible duplicate blocks or over-inclusion; inspect char_recall_raw",
+  "geometric header/footer-band text remains in emitted content"
+ ]
+}

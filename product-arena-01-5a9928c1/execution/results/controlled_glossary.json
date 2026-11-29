@@ -1,0 +1,15 @@
+{
+ "schema": "sci-literature-translation/glossary/v1",
+ "source_language": "en",
+ "target_language": "zh-CN",
+ "terms": [
+  {
+   "source": "perovskite solar cell",
+   "target": "钙钛矿太阳能电池"
+  },
+  {
+   "source": "initial efficiency",
+   "target": "初始效率"
+  }
+ ]
+}

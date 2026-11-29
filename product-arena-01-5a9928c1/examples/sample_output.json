@@ -1,0 +1,17 @@
+{
+  "_note": "EXAMPLE output derived from the public arXiv demonstration, not an official case result.",
+  "case_id": "public-resnet-abstract-demo",
+  "answer": "标题与摘要的逐段中英对照见 bilingual.md；术语表与核验结果见 glossary.json 和 translation_qa.json。",
+  "sources": [
+    {
+      "unit_id": "d0:p1_b3",
+      "block_id": "p1_b3",
+      "page": 1,
+      "bbox": [50.11, 246.05, 286.37, 423.38],
+      "role": "abstract"
+    }
+  ],
+  "status": "success",
+  "uncertainty": ["Example covers only the public title/abstract demonstration, not a full-paper or official-case score."],
+  "change_log": ["Example anchor and wording match execution/results/real_bilingual.json."]
+}

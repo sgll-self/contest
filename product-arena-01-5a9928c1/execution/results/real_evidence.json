@@ -1,0 +1,85 @@
+{
+ "schema": "sci-literature-translation/case-evidence/v1",
+ "case_id": "public-resnet-abstract",
+ "documents": [
+  {
+   "document_index": 0,
+   "input_path": "https://arxiv.org/pdf/1512.03385",
+   "source": "real_paper.pdf",
+   "sha256": "1e0651b6810ecba34a3dbc5b5b0209226f889004607c1f203540a48d64e5a93a",
+   "status": "parsed",
+   "verification": {
+    "schema": "sci-pdf-reading-parse/verify/v3",
+    "source": "real_paper.pdf",
+    "n_pages": 12,
+    "raw_nonws_chars": 49574,
+    "content_nonws_chars": 49559,
+    "recovered_nonws_chars": 49559,
+    "char_recall": 1.0,
+    "char_recall_raw": 1.0,
+    "raw_marginalia_chars": 15,
+    "leaked_marginalia_chars": 0,
+    "marginalia_leak": 0.0,
+    "order_monotonic": 1.0,
+    "order_pairs_checked": 503,
+    "unreadable_pages": [],
+    "reading_anchor_coverage": 1.0,
+    "reading_anchor_errors": [],
+    "reference_type": "internal PDF text-layer diagnostic; not an independent ground-truth score",
+    "notes": []
+   },
+   "n_units_before_scope": 456,
+   "warnings": [
+    {
+     "page": 1,
+     "kind": "table_candidate_reclassified_figure",
+     "candidate_id": "p1_t0",
+     "caption_id": "p1_b26"
+    },
+    {
+     "page": 5,
+     "kind": "table_candidate_reclassified_figure",
+     "candidate_id": "p5_t1",
+     "caption_id": "p5_b119"
+    },
+    {
+     "page": 6,
+     "kind": "table_candidate_reclassified_figure",
+     "candidate_id": "p6_t0",
+     "caption_id": "p6_b29"
+    },
+    {
+     "page": 6,
+     "kind": "table_candidate_reclassified_figure",
+     "candidate_id": "p6_t1",
+     "caption_id": "p6_b29"
+    },
+    {
+     "page": 8,
+     "kind": "table_candidate_reclassified_figure",
+     "candidate_id": "p8_t0",
+     "caption_id": "p8_b28"
+    },
+    {
+     "page": 8,
+     "kind": "table_candidate_reclassified_figure",
+     "candidate_id": "p8_t1",
+     "caption_id": "p8_b28"
+    },
+    {
+     "page": 8,
+     "kind": "table_candidate_reclassified_figure",
+     "candidate_id": "p8_t2",
+     "caption_id": "p8_b28"
+    },
+    {
+     "page": 8,
+     "kind": "table_candidate_reclassified_figure",
+     "candidate_id": "p8_t3",
+     "caption_id": "p8_b45"
+    }
+   ]
+  }
+ ],
+ "errors": []
+}
