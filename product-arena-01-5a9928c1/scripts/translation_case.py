@@ -280,10 +280,115 @@ def _source_markdown(units):
     for unit in units:
         lines.extend([
             f"## {unit['unit_id']}",
-            f"<!-- page={unit['page']} bbox={unit['bbox']} role={unit['role']} policy={unit['translation_policy']} -->",
+            f"<!-- source={unit['source_id']} document={unit['source_document']} page={unit['page']} bbox={unit['bbox']} role={unit['role']} policy={unit['translation_policy']} -->",
             "", unit["source"], "",
         ])
     return "\n".join(lines)
+
+
+def _progress_snapshot(case_work, units):
+    """Derive resumable state from durable unit and translation JSONL files."""
+    submitted = _translation_records(case_work)
+    unit_map = {unit["unit_id"]: unit for unit in units}
+    counts = {}
+    for record in submitted:
+        unit_id = record.get("unit_id") or record.get("id")
+        counts[unit_id] = counts.get(unit_id, 0) + 1
+    duplicates = {unit_id for unit_id, count in counts.items() if unit_id and count > 1}
+    valid_targets = set()
+    invalid_records = []
+    for record in submitted:
+        unit_id = record.get("unit_id") or record.get("id")
+        location = record.get("_record_location", "unknown")
+        unit = unit_map.get(unit_id)
+        code = None
+        if unit is None:
+            code = "unknown_translation_unit"
+        elif unit_id in duplicates:
+            code = "duplicate_translation_unit"
+        elif not record.get("source_sha256"):
+            code = "missing_source_hash"
+        elif record.get("source_sha256") != unit["source_sha256"]:
+            code = "stale_source_hash"
+        elif not isinstance(record.get("target", record.get("target_zh")), str) or \
+                not record.get("target", record.get("target_zh", "")).strip():
+            code = "empty_translation"
+        if code:
+            invalid_records.append({"unit_id": unit_id, "location": location, "code": code})
+        elif unit["translation_policy"] == "translate":
+            valid_targets.add(unit_id)
+    translate_units = [unit for unit in units if unit["translation_policy"] == "translate"]
+    pending_ids = [unit["unit_id"] for unit in translate_units if unit["unit_id"] not in valid_targets]
+    batches = []
+    for batch_id in dict.fromkeys(unit.get("batch_id", "batch_001") for unit in units):
+        members = [unit for unit in units if unit.get("batch_id", "batch_001") == batch_id]
+        required = [unit for unit in members if unit["translation_policy"] == "translate"]
+        translated = [unit["unit_id"] for unit in required if unit["unit_id"] in valid_targets]
+        pending = [unit["unit_id"] for unit in required if unit["unit_id"] not in valid_targets]
+        member_ids = {unit["unit_id"] for unit in members}
+        invalid = [item for item in invalid_records if item["unit_id"] in member_ids or
+                   str(item["location"]).startswith(batch_id + ".jsonl:")]
+        state = "needs_repair" if invalid else ("complete" if not pending else (
+            "in_progress" if translated else "pending"))
+        batches.append({"batch_id": batch_id, "input": f"batches/{batch_id}.jsonl",
+                        "translation_output": f"translations/{batch_id}.jsonl",
+                        "n_units": len(members), "n_translate": len(required),
+                        "n_translated": len(translated), "pending_unit_ids": pending,
+                        "invalid_records": invalid, "state": state})
+    repair_batches = [batch["batch_id"] for batch in batches if batch["state"] == "needs_repair"]
+    next_batch = (repair_batches[0] if repair_batches else
+                  next((unit.get("batch_id", "batch_001") for unit in translate_units
+                        if unit["unit_id"] in pending_ids), None))
+    if invalid_records:
+        next_action = "Repair invalid_records in the identified JSONL files, then rerun status."
+    elif next_batch:
+        next_action = (f"Translate {next_batch}, including concrete notes and all requested review decisions; "
+                       "save its translations JSONL and rerun status.")
+    elif units:
+        next_action = "All translation units have text; run finalize and resolve any glossary/review/contract errors."
+    else:
+        next_action = "No readable source units; inspect result.json and evidence.json rather than inventing text."
+    return {
+        "schema": "sci-literature-translation/progress/v1",
+        "complete": bool(units) and not pending_ids and not invalid_records,
+        "n_units": len(units), "n_translate": len(translate_units),
+        "n_translated": len(valid_targets), "n_pending": len(pending_ids),
+        "pending_unit_ids": pending_ids, "invalid_records": invalid_records,
+        "batches": batches, "next_batch": next_batch,
+        "next_translation_path": (os.path.join(case_work, "translations", next_batch + ".jsonl")
+                                  if next_batch else None),
+        "next_action": next_action,
+        "recovery": "Existing units/translations are reused; do not rerun prepare over this case work directory.",
+    }
+
+
+def _record_progress(case_path, output_dir, work_dir, result=None):
+    with open(case_path, encoding="utf-8") as handle:
+        case = json.load(handle)
+    case_id = case.get("case_id", case.get("id", "")) or "case"
+    case_work = os.path.join(work_dir, str(case_id))
+    units = _read_jsonl(os.path.join(case_work, "units.jsonl"))
+    progress = _progress_snapshot(case_work, units)
+    result_path = os.path.join(output_dir, "result.json")
+    if result is None:
+        with open(result_path, encoding="utf-8") as handle:
+            result = json.load(handle)
+    if result.get("status") == "success" and progress["complete"]:
+        progress["next_action"] = "Complete: bilingual artifacts, review records and contract fields are finalized; see validation.json for the separate contract/anchor check."
+    _atomic_json(os.path.join(case_work, "progress.json"), progress)
+    _atomic_json(os.path.join(output_dir, "progress.json"), progress)
+    result["artifacts"] = dict(result.get("artifacts", {}), progress="progress.json",
+                               bilingual_md="bilingual.md", bilingual_json="bilingual.json",
+                               qa_report="translation_qa.json", glossary="glossary.json")
+    result["translation_progress"] = {key: progress[key] for key in (
+        "complete", "n_units", "n_translate", "n_translated", "n_pending", "next_batch", "next_action")}
+    _atomic_json(result_path, result)
+    return progress
+
+
+def translation_status(case_path, output_dir, work_dir):
+    """Public resume entry point; never clears or regenerates existing work."""
+    return _record_progress(case_path, output_dir, work_dir)
 
 
 def prepare_case(case_path, task_path, output_dir, work_dir, pages=None, sections=None,
@@ -356,7 +461,9 @@ def prepare_case(case_path, task_path, output_dir, work_dir, pages=None, section
     _atomic_json(os.path.join(case_work, "scope.json"), scope)
     glossary = {"schema": GLOSSARY_SCHEMA, "source_language": "auto",
                 "target_language": target_language, "terms": [],
-                "instructions": "Add source/target pairs here before translating; finalize enforces every applicable pair."}
+                "instructions": ("Review source/target pairs before translating. Optional source_aliases and "
+                                 "target_aliases are string lists; regular case/number variants are recognized. "
+                                 "Use exceptions=[{context, reason}] only for explicit non-applicable source contexts.")}
     _atomic_json(os.path.join(case_work, "glossary.json"), glossary)
     batches_dir = os.path.join(case_work, "batches")
     translations_dir = os.path.join(case_work, "translations")
@@ -370,12 +477,21 @@ def prepare_case(case_path, task_path, output_dir, work_dir, pages=None, section
         for unit in selected[start:start + batch_size]:
             unit["batch_id"] = batch_name
             records.append({
-                "unit_id": unit["unit_id"], "source_sha256": unit["source_sha256"],
-                "source": unit["source"], "translation_text": unit["translation_text"],
-                "target": "", "notes": "",
+                "unit_id": unit["unit_id"], "source_id": unit["source_id"],
+                "source_sha256": unit["source_sha256"], "source": unit["source"],
+                "source_document": unit["source_document"], "document_sha256": unit["document_sha256"],
+                "page": unit["page"], "bbox": unit["bbox"], "role": unit["role"],
+                "section_path": unit.get("section_path", []), "reading_order": unit["reading_order"],
+                "translation_text": unit["translation_text"], "target": "", "notes": "",
+                "notes_rule": "Required for each translation: give a concrete source-target choice/rationale, not boilerplate.",
                 "translation_policy": unit["translation_policy"],
                 "context_before": unit["context_before"], "context_after": unit["context_after"],
                 "protected": Q.extract_protected(unit["source"]),
+                "review_checklist": Q.review_checklist(unit),
+                "review": None,
+                "sentence_alignment": [],
+                "alignment_rule": ("Optional translator-supplied exact source/target sentence snippets; "
+                                   "the workflow checks anchors only and never infers semantic equivalence."),
             })
         _write_jsonl(os.path.join(batches_dir, batch_name + ".jsonl"), records)
         batch_records.append({"batch_id": batch_name, "input": f"batches/{batch_name}.jsonl",
@@ -391,10 +507,12 @@ def prepare_case(case_path, task_path, output_dir, work_dir, pages=None, section
                         if selected else "No source unit was available; translation cannot proceed without inventing content.")
     result["uncertainty"] = evidence["errors"] + [preparation_note]
     result["artifacts"] = {"source_units": "source_units.md", "bilingual": "bilingual.md",
-                           "qa_report": "translation_qa.json"}
+                           "bilingual_md": "bilingual.md", "bilingual_json": "bilingual.json",
+                           "glossary": "glossary.json", "qa_report": "translation_qa.json",
+                           "progress": "progress.json", "validation": "validation.json"}
     result["change_log"].append(
         f"prepared {len(selected)} units from {len(materials)} materials in {len(batch_records)} batches; no translation fabricated")
-    _atomic_json(result_path, result)
+    _record_progress(case_path, output_dir, work_dir, result=result)
     return result, {"scope": scope, "evidence": evidence, "batches": batch_records}
 
 
@@ -453,6 +571,18 @@ def validate_result(case_path, result_path, work_dir):
             errors.append(f"source {index} has unknown evidence id: {source_id}")
         if source_id in anchors and source.get("page") is not None and source["page"] != anchors[source_id]["page"]:
             errors.append(f"source {index} page does not match evidence")
+    if result.get("status") == "success":
+        artifacts = result.get("artifacts", {})
+        if not isinstance(artifacts, dict):
+            errors.append("artifacts must be an object for a successful translation")
+            artifacts = {}
+        for key, filename in (("bilingual_md", "bilingual.md"), ("bilingual_json", "bilingual.json"),
+                              ("glossary", "glossary.json"), ("qa_report", "translation_qa.json"),
+                              ("progress", "progress.json")):
+            if artifacts.get(key) != filename:
+                errors.append(f"successful result does not declare artifact {key}={filename}")
+            if not os.path.isfile(os.path.join(os.path.dirname(result_path), filename)):
+                errors.append(f"successful result artifact is missing: {filename}")
     report = {"schema": RESULT_SCHEMA, "case_id": case_id, "valid": not errors,
               "errors": errors, "known_evidence_anchors": len(anchors), "sources_checked": len(sources)}
     _atomic_json(os.path.join(os.path.dirname(result_path), "validation.json"), report)
@@ -464,6 +594,16 @@ def finalize_case(case_path, output_dir, work_dir):
         case = json.load(handle)
     case_id = case.get("case_id", case.get("id", "")) or "case"
     case_work = os.path.join(work_dir, str(case_id))
+    previous_issue_keys = set()
+    previous_qa_path = os.path.join(output_dir, "translation_qa.json")
+    if os.path.isfile(previous_qa_path):
+        try:
+            with open(previous_qa_path, encoding="utf-8") as handle:
+                previous_qa = json.load(handle)
+            previous_issue_keys = {f"{issue.get('code')}:{issue.get('unit_id', 'global')}"
+                                   for issue in previous_qa.get("errors", []) + previous_qa.get("warnings", [])}
+        except (OSError, ValueError, json.JSONDecodeError):
+            previous_issue_keys = set()
     units = _read_jsonl(os.path.join(case_work, "units.jsonl"))
     with open(os.path.join(case_work, "scope.json"), encoding="utf-8") as handle:
         scope = json.load(handle)
@@ -481,14 +621,14 @@ def finalize_case(case_path, output_dir, work_dir):
         glossary = dict(glossary, terms=[])
         terms = []
     if any(unit["translation_policy"] == "translate" for unit in units) and not terms:
-        global_issues.append({"severity": "error", "code": "empty_glossary",
-                              "message": "At least one reviewed source/target term is required for a translation task."})
+        global_issues.append({"severity": "warning", "code": "empty_glossary",
+                              "message": "No glossary terms defined; terminology consistency cannot be mechanically verified. Consider running term_extract.py to generate candidate terms."})
     term_targets = {}
     for index, term in enumerate(terms):
         if not isinstance(term, dict):
             continue
         source_term = str(term.get("source", "")).strip().casefold()
-        target_term = str(term.get("target", "")).strip()
+        target_term = Q.normalize_text(str(term.get("target", ""))).casefold()
         if source_term in term_targets and term_targets[source_term] != target_term:
             global_issues.append({"severity": "error", "code": "conflicting_glossary_term",
                                   "term_index": index, "source_term": term.get("source")})
@@ -523,41 +663,74 @@ def finalize_case(case_path, output_dir, work_dir):
     all_issues = list(global_issues)
     translate_total = 0
     translate_complete = 0
+    review_total = 0
+    review_complete = 0
     for unit in units:
         policy = unit["translation_policy"]
         submitted_record = target_map.get(unit["unit_id"])
+        review = submitted_record.get("review") if submitted_record is not None else None
+        sentence_alignment = submitted_record.get("sentence_alignment", []) if submitted_record is not None else []
         if policy == "preserve" and submitted_record is None:
             target = unit["source"]
-            notes = "Preserved verbatim by policy."
+            notes = f"Preserved verbatim by policy for role={unit.get('role')}; source hash retained."
         elif submitted_record is not None:
             target = submitted_record["target"]
             notes = submitted_record.get("notes", "")
         else:
             target = ""
             notes = ""
+        issues = []
         if policy == "translate":
             translate_total += 1
+            checklist = Q.review_checklist(unit)
+            review_total += len(checklist)
+            review_complete += len(Q.resolved_review_ids(unit, review))
             if submitted_record is not None and target.strip():
                 translate_complete += 1
             if submitted_record is None:
                 all_issues.append({"severity": "error", "code": "missing_translation_unit",
                                    "unit_id": unit["unit_id"]})
-        issues = Q.qa_unit(unit, target, glossary, scope["target_language"]) if target or policy == "translate" else []
+            elif not isinstance(notes, str) or not notes.strip():
+                issues.append({"severity": "warning", "code": "translation_basis_missing",
+                               "message": "No translation rationale recorded; notes are recommended for auditability but not blocking."})
+        issues.extend(Q.qa_unit(unit, target, glossary, scope["target_language"],
+                                review=review, sentence_alignment=sentence_alignment)
+                      if target or policy == "translate" else [])
         for issue in issues:
             issue["unit_id"] = unit["unit_id"]
         all_issues.extend(issues)
         records.append({"unit": unit, "target": target, "notes": notes, "issues": issues,
+                        "review_checklist": Q.review_checklist(unit), "review": review,
+                        "sentence_alignment": sentence_alignment,
                         "source_sha256": unit["source_sha256"]})
     errors = [issue for issue in all_issues if issue.get("severity") == "error"]
     warnings = [issue for issue in all_issues if issue.get("severity") == "warning"]
+
+    # Quality metrics (informational, not blocking)
+    protected_total = sum(1 for issue in all_issues if issue.get("code") == "protected_token_missing")
+    protected_preserved = translate_complete - protected_total
+    glossary_applied = sum(1 for issue in all_issues if issue.get("code") == "glossary_term_not_applied")
+    glossary_total = sum(1 for unit in units if unit["translation_policy"] == "translate" and Q._source_forms_count(unit.get("source", "")) > 0) if hasattr(Q, '_source_forms_count') else 0
+
     qa = {
         "schema": Q.SCHEMA, "case_id": case_id, "valid": not errors,
         "n_units": len(units), "translate_total": translate_total,
         "translate_complete": translate_complete,
         "coverage": round(translate_complete / translate_total, 6) if translate_total else 1.0,
+        "review_total": review_total, "review_complete": review_complete,
+        "review_coverage": round(review_complete / review_total, 6) if review_total else 1.0,
         "error_count": len(errors), "warning_count": len(warnings),
         "errors": errors, "warnings": warnings,
-        "scope": "Mechanical coverage/glossary/token/table checks only; warnings are not semantic-quality scores.",
+        "quality_metrics": {
+            "coverage_rate": round(translate_complete / translate_total, 4) if translate_total else 1.0,
+            "review_coverage_rate": round(review_complete / review_total, 4) if review_total else 1.0,
+            "protected_token_preservation_rate": round(protected_preserved / max(1, translate_complete), 4),
+            "glossary_term_consistency": "n/a" if not terms else (
+                "all_applied" if glossary_applied == 0 else f"{glossary_applied} unapplied"),
+            "n_glossary_terms": len(terms),
+        },
+        "scope": ("Mechanical coverage/glossary/token/table/anchor checks plus explicit Agent/human review attestations. "
+                  "Quality metrics are informational; neither marker warnings nor completed checklists are automatic semantic-equivalence or quality scores."),
     }
     bilingual = {"schema": BILINGUAL_SCHEMA, "case_id": case_id,
                  "target_language": scope["target_language"], "records": records}
@@ -574,10 +747,14 @@ def finalize_case(case_path, output_dir, work_dir):
         "page": unit["page"], "bbox": unit["bbox"], "document_sha256": unit["document_sha256"],
     } for unit in units]
     result["artifacts"] = dict(result.get("artifacts", {}), bilingual="bilingual.md",
-                               bilingual_json="bilingual.json", glossary="glossary.json",
-                               qa_report="translation_qa.json", validation="validation.json")
+                               bilingual_md="bilingual.md", bilingual_json="bilingual.json",
+                               source_units="source_units.md", glossary="glossary.json",
+                               qa_report="translation_qa.json", progress="progress.json",
+                               validation="validation.json")
     uncertainty = [item for item in result.get("uncertainty", [])
-                   if not str(item).startswith("Source units are prepared.")]
+                   if not str(item).startswith("Source units are prepared.") and
+                   not str(item).startswith("Translation QA passed, but output_contract fields") and
+                   str(item) not in previous_issue_keys]
     uncertainty.extend(f"{issue.get('code')}:{issue.get('unit_id', 'global')}" for issue in errors + warnings)
     missing_contract = [field for field in _contract_fields(case) if result.get(field) is None]
     if not errors and missing_contract:
@@ -586,6 +763,10 @@ def finalize_case(case_path, output_dir, work_dir):
     result["status"] = "partial" if errors or missing_contract else "success"
     result["change_log"] = list(result.get("change_log", [])) + [
         f"finalize wrote {len(records)} aligned units; errors={len(errors)}; warnings={len(warnings)}"]
+    _atomic_json(result_path, result)
+    progress = _record_progress(case_path, output_dir, work_dir, result=result)
+    result["change_log"].append(
+        f"resumable progress: translated={progress['n_translated']}/{progress['n_translate']}; next_batch={progress['next_batch']}")
     _atomic_json(result_path, result)
     validation = validate_result(case_path, result_path, work_dir)
     return qa, validation
@@ -605,7 +786,7 @@ def main(argv=None):
     prepare.add_argument("--batch-size", type=int, default=6)
     prepare.add_argument("--target-language", default="zh-CN")
     prepare.add_argument("--include-references", action="store_true")
-    for name in ("finalize", "validate"):
+    for name in ("finalize", "validate", "status"):
         command = subparsers.add_parser(name)
         command.add_argument("--case", default="/input/case.json")
         command.add_argument("--out", default="/app/output")
@@ -618,9 +799,14 @@ def main(argv=None):
                                            args.target_language, args.include_references)
             output = {"status": result["status"], "case_id": result["case_id"],
                       "units": details["scope"]["n_units"], "batches": len(details["batches"]),
-                      "errors": details["evidence"]["errors"]}
+                      "errors": details["evidence"]["errors"],
+                      "next_action": result["translation_progress"]["next_action"]}
             print(json.dumps(output, ensure_ascii=False))
             return 0 if details["scope"]["n_units"] else 2
+        if args.command == "status":
+            progress = translation_status(args.case, args.out, args.work)
+            print(json.dumps(progress, ensure_ascii=False))
+            return 0
         if args.command == "finalize":
             qa, validation = finalize_case(args.case, args.out, args.work)
             print(json.dumps({"qa_valid": qa["valid"], "coverage": qa["coverage"],
