@@ -1,0 +1,1 @@
+reproduce: case_id=synthetic-cleaning-demo-001 status=success valid=True rows=7->6 det=True neg=True

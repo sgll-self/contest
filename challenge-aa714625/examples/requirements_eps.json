@@ -1,0 +1,9 @@
+{
+  "synthetic_demo": true,
+  "file_name": "figure.eps",
+  "format": "EPS",
+  "width_mm": 90,
+  "height_mm": 60,
+  "embed_fonts": true,
+  "min_line_width_pt": 0.8
+}

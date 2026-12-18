@@ -1,0 +1,17 @@
+sample_id,catalyst,conversion_pct,temp_c,_source_row,_qc_flags
+T01,CatA,72.4,300.0,1,
+T02,CatA,74.1,300.0,3,
+T03,CatA,71.8,300.0,4,
+T04,CatA,75.0,300.0,5,
+T05,CatA,73.2,300.0,6,
+T06,CatB,84.5,300.0,7,
+T07,CatB,86.1,300.0,8,
+T08,CatB,85.0,300.0,9,
+T09,CatB,83.9,300.0,10,
+T10,CatB,,300.0,11,conversion_pct:invalid_sentinel
+T11,CatC,63.0,300.0,12,
+T12,CatC,64.2,300.0,13,
+T13,CatC,62.8,300.0,14,
+T14,CatC,65.1,300.0,15,
+T15,CatC,63.5,300.0,16,
+T16,CatC,64.0,300.0,17,

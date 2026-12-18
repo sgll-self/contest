@@ -1,0 +1,56 @@
+{
+  "schema_version": "1.0",
+  "mode": "paper",
+  "synthetic_demo": true,
+  "template": "template.pptx",
+  "deck_title": "Synthetic Nanozyme Study: Demonstration Only",
+  "slide_count": 6,
+  "exact_slide_count": true,
+  "min_body_font_pt": 16,
+  "slides": [
+    {
+      "role": "title",
+      "title": "Synthetic Nanozyme Study: Demonstration Only",
+      "claim": "A software-validation presentation, not biological evidence",
+      "bullets": ["Question, simulated design, numerical results and limits"],
+      "evidence": [{"source": "paper.pdf", "page": 1, "locator": "title", "quote": "Synthetic Nanozyme Study: Demonstration Only"}],
+      "notes": "State at the outset that every observation is simulated; this framing prevents misreading the deck as experimental research."
+    },
+    {
+      "role": "problem",
+      "title": "The study asks whether catalase-like activity reduces simulated oxidative stress",
+      "bullets": ["Simulated cell model", "Controlled pH and temperature conditions"],
+      "evidence": [{"source": "paper.pdf", "page": 1, "locator": "research question", "quote": "Research question: Can a catalase-mimetic nanozyme reduce oxidative stress in a simulated cell model?"}],
+      "notes": "Define the outcome as a simulated oxidative-stress measure, then connect the controlled conditions to the next methods page."
+    },
+    {
+      "role": "method",
+      "title": "Two groups of six simulated samples were compared with a Welch test",
+      "bullets": ["Control and nanozyme groups", "Mean +/- standard deviation; two-sided alpha 0.05"],
+      "evidence": [{"source": "paper.pdf", "page": 2, "locator": "Methods", "quote": "The synthetic workflow compared a control group and a nanozyme group using six independent simulated samples per group."}],
+      "notes": "Explain that Welch's test does not assume equal variances; do not present the simulated samples as independent physical experiments."
+    },
+    {
+      "role": "result",
+      "title": "The simulated nanozyme group was 17 arbitrary units lower",
+      "bullets": ["Control: 42 +/- 4; nanozyme: 25 +/- 3 arbitrary units", "Mean difference -17; 95 percent CI -22 to -12; p=0.004"],
+      "figure": {"path": "result_chart.png", "caption": "Synthetic demonstration values; error bars are standard deviations."},
+      "evidence": [{"source": "paper.pdf", "page": 3, "locator": "Results", "quote": "The simulated mean difference was -17 arbitrary units with a 95 percent confidence interval from -22 to -12."}],
+      "notes": "Lead with the effect estimate and interval before the p value, and repeatedly identify the numbers as simulated."
+    },
+    {
+      "role": "limitation",
+      "title": "No physical experiment supports biological generalization",
+      "bullets": ["All observations were generated for software validation", "Biological efficacy remains unknown"],
+      "evidence": [{"source": "paper.pdf", "page": 3, "locator": "Limitations", "quote": "Generalization to biological systems is unknown because no physical experiment was performed."}],
+      "notes": "Pause on the boundary between software verification and scientific evidence; reject questions that require clinical or biological inference."
+    },
+    {
+      "role": "conclusion",
+      "title": "The deck verifies evidence mapping, not nanozyme efficacy",
+      "bullets": ["Numbers and limitations remain traceable to the synthetic paper", "A real study would require experimental data"],
+      "evidence": [{"source": "paper.pdf", "page": 2, "locator": "Methods", "quote": "All numerical observations were simulated for software validation and are not experimental evidence."}],
+      "notes": "Close by separating the demonstrated software capability from the unaddressed biological claim, then invite questions about traceability."
+    }
+  ]
+}

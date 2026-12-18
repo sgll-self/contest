@@ -1,0 +1,10 @@
+{
+  "valid": true,
+  "errors": [],
+  "warnings": [
+    "Real PPTX→PDF/PNG rendering remains incomplete; structural validation does not certify visual rendering."
+  ],
+  "case_id": "synthetic-paper-ppt-demo",
+  "rendering_complete": false,
+  "structural_checks_do_not_certify_science": true
+}

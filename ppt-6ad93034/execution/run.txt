@@ -1,0 +1,1 @@
+A real three-slide PPTX was edited only on slide 2; source hash, non-target text, notes, evidence and rollback diff were checked.

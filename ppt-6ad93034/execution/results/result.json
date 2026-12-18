@@ -1,0 +1,34 @@
+{
+  "edited_presentation": "presentation.pptx",
+  "changes": "slide_diff.json",
+  "evidence": "evidence_map.json",
+  "output_contract": {
+    "edited_presentation": "presentation.pptx",
+    "changes": "slide_diff.json",
+    "evidence": "evidence_map.json"
+  },
+  "case_id": "synthetic-ppt-edit-demo",
+  "status": "partial",
+  "sources": [
+    {
+      "path": "starting_deck.pptx",
+      "sha256": "acc5360ca17de9b2044d7ae53e04f660650ca790fa27ac02828f5390d4926658"
+    }
+  ],
+  "uncertainty": [
+    "No LibreOffice executable or existing presentation.pdf; PPTX rendering was not performed."
+  ],
+  "change_log": [
+    "Built edit presentation from actual inputs; editable PPTX, evidence map, layout audit and rendering status were generated deterministically."
+  ],
+  "artifacts": {
+    "presentation.pptx": "presentation.pptx",
+    "slide_plan.json": "slide_plan.json",
+    "evidence_map.json": "evidence_map.json",
+    "layout_audit.json": "layout_audit.json",
+    "slide_diff.json": "slide_diff.json",
+    "render_report.json": "render_report.json"
+  },
+  "presentation": "presentation.pptx",
+  "evidence_map": "evidence_map.json"
+}

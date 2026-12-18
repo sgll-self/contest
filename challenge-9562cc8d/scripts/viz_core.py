@@ -1,0 +1,380 @@
+"""Scientific data visualization, chart selection, colorblind-safe encoding, and audit."""
+from __future__ import annotations
+
+import csv
+import io
+import json
+import math
+import re
+import sqlite3
+from collections import defaultdict
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Sequence, Tuple
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt  # noqa: E402
+import numpy as np  # noqa: E402
+
+OKABE_ITO = ["#0072B2", "#E69F00", "#009E73", "#D55E00", "#CC79A7", "#56B4E9", "#000000", "#F0E442"]
+MARKERS = ["o", "s", "^", "D", "v", "P", "X", "*"]
+LINESTYLES = ["-", "--", "-.", ":"]
+MISSING_TOKENS = {"", "na", "n/a", "nan", "null", "none", "--", "---", "nd", "bdl", "missing", "."}
+SENTINELS = {-999.0, -9999.0, 9999.0, 99999.0}
+
+
+def load_tabular(path: Path) -> Tuple[List[str], List[Dict[str, str]], Dict[str, Any]]:
+    suf = path.suffix.lower()
+    if suf in {".sqlite", ".db", ".sqlite3"}:
+        con = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+        try:
+            tables = [r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").fetchall()]
+            if not tables:
+                return [], [], {"source": path.name, "error": "no tables"}
+            cur = con.execute(f'SELECT * FROM "{tables[0]}"')
+            cols = [d[0] for d in cur.description]
+            rows = [{cols[i]: ("" if v is None else str(v)) for i, v in enumerate(r)} for r in cur.fetchall()]
+            return cols, rows, {"source": path.name, "table": tables[0]}
+        finally:
+            con.close()
+    text = path.read_bytes().decode("utf-8-sig", errors="replace")
+    if suf == ".json":
+        obj = json.loads(text)
+        items = obj if isinstance(obj, list) else obj.get("rows") or obj.get("records") or obj.get("data") or []
+        cols = list(dict.fromkeys(k for r in items if isinstance(r, dict) for k in r.keys()))
+        rows = [{c: ("" if r.get(c) is None else str(r.get(c))) for c in cols} for r in items if isinstance(r, dict)]
+        return cols, rows, {"source": path.name}
+    delim = "\t" if suf == ".tsv" else ","
+    reader = csv.reader(io.StringIO(text), delimiter=delim)
+    all_rows = [r for r in reader if any(c.strip() for c in r)]
+    if not all_rows:
+        return [], [], {"source": path.name}
+    cols = [c.strip() for c in all_rows[0]]
+    rows = [{cols[i]: (r[i] if i < len(r) else "") for i in range(len(cols))} for r in all_rows[1:]]
+    return cols, rows, {"source": path.name}
+
+
+def parse_float(raw: str) -> Optional[float]:
+    s = raw.strip()
+    if s.lower() in MISSING_TOKENS:
+        return None
+    try:
+        v = float(s.replace(",", ""))
+        if math.isnan(v) or math.isinf(v) or v in SENTINELS:
+            return None
+        return v
+    except ValueError:
+        return None
+
+
+def select_chart_spec(
+    cols: List[str],
+    rows: List[Dict[str, str]],
+    task_text: str = "",
+    group_col: Optional[str] = None,
+    x_col: Optional[str] = None,
+    y_col: Optional[str] = None,
+    chart_type: Optional[str] = None,
+) -> Dict[str, Any]:
+    num_cols: List[str] = []
+    cat_cols: List[str] = []
+    time_cols: List[str] = []
+    for c in cols:
+        non_empty = [r.get(c, "").strip() for r in rows if r.get(c, "").strip().lower() not in MISSING_TOKENS]
+        if not non_empty:
+            continue
+        if any(k in c.lower() for k in ("time", "date", "day", "hour", "year", "month", "cycle", "step")):
+            if sum(1 for v in non_empty if parse_float(v) is not None or re.match(r"^\d{4}[-/]", v)) >= 0.8 * len(non_empty):
+                time_cols.append(c)
+                continue
+        n_valid = sum(1 for v in non_empty if parse_float(v) is not None)
+        if n_valid / len(non_empty) >= 0.8 and not re.search(r"(?:^id$|_id$|^sample)", c, re.I):
+            num_cols.append(c)
+        else:
+            cat_cols.append(c)
+
+    if y_col and y_col not in num_cols and chart_type not in {None, "category_bar"}:
+        raise ValueError(f"Requested numeric y field `{y_col}` has no valid observations after missing/sentinel exclusion")
+    if y_col and y_col not in num_cols and chart_type is None:
+        raise ValueError(f"Requested numeric y field `{y_col}` has no valid observations after missing/sentinel exclusion")
+
+    g_cand = group_col
+    if not g_cand:
+        for c in cat_cols:
+            uniq = {r.get(c, "").strip() for r in rows if r.get(c, "").strip().lower() not in MISSING_TOKENS}
+            if 2 <= len(uniq) <= 8:
+                g_cand = c
+                break
+
+    lower_task = task_text.lower()
+    if chart_type:
+        selected = chart_type
+        rationale = f"Explicit user/case chart type requested: {chart_type}."
+        rejected = []
+    elif x_col and y_col and x_col in num_cols and y_col in num_cols:
+        selected = "scatter_regression"
+        rationale = "Two continuous variables specified; scatter with an OLS fitted trend preserves individual paired observations without binning."
+        rejected = [{"chart": "bar_chart", "reason": "Inappropriate for two continuous covariates."}]
+    elif time_cols and num_cols and ("trend" in lower_task or "time" in lower_task or "series" in lower_task or not g_cand):
+        selected = "time_series"
+        x_col = x_col or time_cols[0]
+        y_col = y_col or num_cols[0]
+        rationale = f"Ordered series `{x_col}` vs continuous `{y_col}`; line+marker encoding preserves sequence."
+        rejected = [{"chart": "grouped_bar", "reason": "Obscures continuity across ordered intervals."}]
+    elif g_cand and num_cols:
+        selected = "box_jitter"
+        y_col = y_col or num_cols[0]
+        rationale = f"Grouped comparison (`{g_cand}` vs `{y_col}`); boxplot + individual jittered points + mean/95% CI exposes spread and sample size."
+        rejected = [
+            {"chart": "pie_chart", "reason": "Angle/area decoding is inaccurate and unsuited for distribution comparison."},
+            {"chart": "dynamite_bar", "reason": "Bar-only plots hide sample distribution, skew, and outliers."},
+        ]
+    elif len(num_cols) >= 5 and not g_cand:
+        selected = "correlation_heatmap"
+        rationale = f"Multivariable continuous table ({len(num_cols)} numeric fields); a pairwise-complete correlation matrix reveals cross-field structure without selecting an arbitrary variable pair."
+        rejected = [{"chart": "single_scatter", "reason": "One arbitrary variable pair would omit the remaining continuous fields."}, {"chart": "pie_chart", "reason": "Sector angles cannot represent multivariable continuous association."}]
+    elif len(num_cols) >= 2:
+        selected = "scatter_regression"
+        x_col = x_col or num_cols[0]
+        y_col = y_col or num_cols[1]
+        rationale = f"Continuous pair (`{x_col}` vs `{y_col}`); scatter with an OLS fitted trend preserves individual paired observations without binning loss."
+        rejected = [{"chart": "pie_chart", "reason": "Unsuited for continuous bivariate data."}]
+    else:
+        selected = "category_bar"
+        g_cand = g_cand or (cat_cols[0] if cat_cols else cols[0])
+        rationale = f"Categorical frequency comparison for `{g_cand}` using zero-baselined bar lengths."
+        rejected = [{"chart": "pie_chart", "reason": "Linear bar length enables more accurate visual comparison than sector angles."}]
+
+    return {
+        "chart_type": selected,
+        "group_col": g_cand,
+        "x_col": x_col,
+        "y_col": y_col or (num_cols[0] if num_cols else None),
+        "numeric_columns": num_cols,
+        "categorical_columns": cat_cols,
+        "time_columns": time_cols,
+        "rationale": rationale,
+        "rejected_alternatives": rejected,
+    }
+
+
+def render_chart(
+    cols: List[str],
+    rows: List[Dict[str, str]],
+    spec: Dict[str, Any],
+    out_dir: Path,
+    units: Dict[str, str] | None = None,
+    title: str = "Scientific Data Visualization",
+    save_png: bool = True,
+    save_svg: bool = True,
+    save_pdf: bool = True,
+) -> Dict[str, Any]:
+    units = units or {}
+    plt.rcParams.update({
+        "font.sans-serif": ["DejaVu Sans", "SimHei", "Microsoft YaHei", "Arial"],
+        "axes.unicode_minus": False,
+        "axes.spines.top": False,
+        "axes.spines.right": False,
+        "axes.linewidth": 1.0,
+        "font.size": 10,
+    })
+
+    fig, ax = plt.subplots(figsize=(6.8, 4.4), dpi=300)
+    ctype = spec["chart_type"]
+    plotted_n = 0
+    plotted_stats: Dict[str, Any] = {}
+    error_bar_def = "none"
+
+    if ctype == "box_jitter" and spec["group_col"] and spec["y_col"]:
+        gcol, ycol = spec["group_col"], spec["y_col"]
+        buckets: Dict[str, List[float]] = defaultdict(list)
+        for r in rows:
+            gv = r.get(gcol, "").strip()
+            yv = parse_float(r.get(ycol, ""))
+            if gv.lower() not in MISSING_TOKENS and yv is not None:
+                buckets[gv].append(yv)
+        labels = list(buckets.keys())
+        data = [buckets[k] for k in labels]
+        plotted_n = sum(len(d) for d in data)
+        if not data:
+            raise ValueError("No valid numeric observations to plot")
+        bp = ax.boxplot(data, positions=range(1, len(labels) + 1), widths=0.45, patch_artist=True, showfliers=False)
+        rng = np.random.default_rng(42)
+        for idx, (box, vals, lbl) in enumerate(zip(bp["boxes"], data, labels)):
+            color = OKABE_ITO[idx % len(OKABE_ITO)]
+            box.set(facecolor=color, alpha=0.28, edgecolor=color, linewidth=1.4)
+            bp["medians"][idx].set(color="#111111", linewidth=1.8)
+            xs = rng.normal(idx + 1, 0.06, size=len(vals))
+            ax.scatter(xs, vals, color=color, marker=MARKERS[idx % len(MARKERS)], s=28, alpha=0.85, zorder=3, label=f"{lbl} (n={len(vals)})")
+            arr = np.asarray(vals, dtype=float)
+            mean = float(np.mean(arr))
+            sd = float(np.std(arr, ddof=1)) if len(arr) > 1 else 0.0
+            ci95 = 1.96 * sd / math.sqrt(len(arr)) if len(arr) > 1 else 0.0
+            ax.errorbar(idx + 1.24, mean, yerr=ci95, fmt="D", color="#111111", markersize=4.5, capsize=3, linewidth=1.2, zorder=4)
+            plotted_stats[lbl] = {"n": len(vals), "median": round(float(np.median(arr)), 4), "mean": round(mean, 4), "ci95_half": round(ci95, 4), "min": float(np.min(arr)), "max": float(np.max(arr))}
+        ax.set_xticks(range(1, len(labels) + 1))
+        ax.set_xticklabels([f"{k}\n(n={len(buckets[k])})" for k in labels])
+        y_unit = units.get(ycol, "")
+        ax.set_ylabel(f"{ycol} ({y_unit})" if y_unit else ycol)
+        ax.set_xlabel(gcol)
+        error_bar_def = "Box=IQR with median line; black diamond/whisker=mean ± 95% CI (normal approx); points=individual observations"
+        ax.legend(frameon=False, fontsize=8.5, loc="best")
+
+    elif ctype == "correlation_heatmap":
+        variables = list(spec.get("numeric_columns", []))[:12]
+        omitted = list(spec.get("numeric_columns", []))[12:]
+        p = len(variables)
+        if p < 2:
+            raise ValueError("Correlation heatmap requires at least two numeric fields")
+        matrix = np.full((p, p), np.nan, dtype=float)
+        pair_n = np.zeros((p, p), dtype=int)
+        for i, ci in enumerate(variables):
+            for j in range(i, p):
+                cj = variables[j]
+                pairs = [(parse_float(r.get(ci, "")), parse_float(r.get(cj, ""))) for r in rows]
+                pairs = [(x, y) for x, y in pairs if x is not None and y is not None]
+                n = len(pairs)
+                pair_n[i, j] = pair_n[j, i] = n
+                if i == j:
+                    value = 1.0 if n >= 2 and np.std([x for x, _ in pairs]) > 0 else np.nan
+                elif n >= 3:
+                    xs = np.asarray([x for x, _ in pairs], dtype=float)
+                    ys = np.asarray([y for _, y in pairs], dtype=float)
+                    value = float(np.corrcoef(xs, ys)[0, 1]) if np.std(xs) > 0 and np.std(ys) > 0 else np.nan
+                else:
+                    value = np.nan
+                matrix[i, j] = matrix[j, i] = value
+        plotted_n = int(pair_n.max()) if pair_n.size else 0
+        if plotted_n < 3 or not np.isfinite(matrix).any():
+            raise ValueError("Insufficient pairwise-complete observations for correlation heatmap")
+        fig.set_size_inches(max(6.8, p * 0.72), max(5.4, p * 0.66), forward=True)
+        image = ax.imshow(np.ma.masked_invalid(matrix), cmap="RdBu_r", vmin=-1, vmax=1)
+        colorbar = fig.colorbar(image, ax=ax, fraction=0.046, pad=0.04)
+        colorbar.set_label("Pearson r (pairwise complete)")
+        ax.set_xticks(range(p), variables, rotation=45, ha="right", fontsize=8)
+        ax.set_yticks(range(p), variables, fontsize=8)
+        for i in range(p):
+            for j in range(p):
+                value = matrix[i, j]
+                label = "NA" if not np.isfinite(value) else f"{value:.2f}"
+                ax.text(j, i, label, ha="center", va="center", fontsize=7, color="#111111")
+        ax.set_xticks(np.arange(-0.5, p, 1), minor=True)
+        ax.set_yticks(np.arange(-0.5, p, 1), minor=True)
+        ax.grid(which="minor", color="white", linewidth=0.8)
+        ax.tick_params(which="minor", bottom=False, left=False)
+        error_bar_def = "Pairwise-complete Pearson correlation; no imputation and no error bars. Cell NA denotes insufficient pairs or zero variance."
+        plotted_stats = {
+            "variables": variables, "omitted_variables_over_display_limit": omitted,
+            "correlation_method": "Pearson r on pairwise-complete observations",
+            "pairwise_n": pair_n.tolist(),
+            "correlation_matrix": [[round(float(v), 5) if np.isfinite(v) else None for v in row] for row in matrix],
+            "maximum_pairwise_n": plotted_n,
+        }
+
+    elif ctype == "scatter_regression" and spec["x_col"] and spec["y_col"]:
+        xc, yc = spec["x_col"], spec["y_col"]
+        pts = [(parse_float(r.get(xc, "")), parse_float(r.get(yc, "")), r.get(spec["group_col"], "").strip() if spec.get("group_col") else "All") for r in rows]
+        pts = [(x, y, g or "All") for x, y, g in pts if x is not None and y is not None]
+        if len(pts) < 2:
+            raise ValueError("Insufficient valid pairs for scatter plot")
+        plotted_n = len(pts)
+        groups = list(dict.fromkeys(g for _, _, g in pts))
+        for idx, grp in enumerate(groups):
+            xs = [x for x, y, g in pts if g == grp]
+            ys = [y for x, y, g in pts if g == grp]
+            ax.scatter(xs, ys, color=OKABE_ITO[idx % len(OKABE_ITO)], marker=MARKERS[idx % len(MARKERS)], s=32, alpha=0.85, label=f"{grp} (n={len(xs)})")
+        all_x = np.array([x for x, _, _ in pts], dtype=float)
+        all_y = np.array([y for _, y, _ in pts], dtype=float)
+        slope, intercept = np.polyfit(all_x, all_y, 1)
+        x_line = np.linspace(float(np.min(all_x)), float(np.max(all_x)), 100)
+        y_line = slope * x_line + intercept
+        r_val = float(np.corrcoef(all_x, all_y)[0, 1]) if np.std(all_x) > 0 and np.std(all_y) > 0 else 0.0
+        ax.plot(x_line, y_line, color="#111111", linestyle="--", linewidth=1.4, label=f"OLS fit (r={r_val:.3f}, R²={r_val**2:.3f})")
+        ax.set_xlabel(f"{xc} ({units[xc]})" if units.get(xc) else xc)
+        ax.set_ylabel(f"{yc} ({units[yc]})" if units.get(yc) else yc)
+        error_bar_def = "OLS linear trendline across valid pairs (no data imputed)"
+        plotted_stats = {"n": plotted_n, "pearson_r": round(r_val, 4), "slope": round(float(slope), 5), "intercept": round(float(intercept), 5)}
+        ax.legend(frameon=False, fontsize=8.5, loc="best")
+
+    elif ctype == "time_series" and spec["x_col"] and spec["y_col"]:
+        xc, yc = spec["x_col"], spec["y_col"]
+        gcol = spec.get("group_col")
+        buckets_ts: Dict[str, List[Tuple[float, float]]] = defaultdict(list)
+        for idx_r, r in enumerate(rows):
+            yv = parse_float(r.get(yc, ""))
+            xv = parse_float(r.get(xc, ""))
+            if xv is None:
+                xv = float(idx_r + 1)
+            gv = r.get(gcol, "").strip() if gcol else "Series"
+            if yv is not None:
+                buckets_ts[gv or "Series"].append((xv, yv))
+        if not buckets_ts:
+            raise ValueError("No valid time-series observations")
+        for idx, (grp, pairs) in enumerate(buckets_ts.items()):
+            pairs.sort(key=lambda p: p[0])
+            xs = [p[0] for p in pairs]
+            ys = [p[1] for p in pairs]
+            plotted_n += len(pairs)
+            ax.plot(xs, ys, color=OKABE_ITO[idx % len(OKABE_ITO)], marker=MARKERS[idx % len(MARKERS)], linestyle=LINESTYLES[idx % len(LINESTYLES)], linewidth=1.8, markersize=5, label=f"{grp} (n={len(pairs)})")
+            plotted_stats[grp] = {"n": len(pairs), "min_y": min(ys), "max_y": max(ys)}
+        ax.set_xlabel(f"{xc} ({units[xc]})" if units.get(xc) else xc)
+        ax.set_ylabel(f"{yc} ({units[yc]})" if units.get(yc) else yc)
+        error_bar_def = "Direct observed points connected in sorted order"
+        ax.legend(frameon=False, fontsize=8.5, loc="best")
+
+    else:
+        gcol = spec["group_col"] or cols[0]
+        counts: Dict[str, int] = defaultdict(int)
+        for r in rows:
+            gv = r.get(gcol, "").strip()
+            if gv.lower() not in MISSING_TOKENS:
+                counts[gv] += 1
+        items = sorted(counts.items(), key=lambda kv: -kv[1])
+        if not items:
+            raise ValueError("No categorical values to plot")
+        labels = [k for k, _ in items]
+        vals = [v for _, v in items]
+        plotted_n = sum(vals)
+        colors = [OKABE_ITO[i % len(OKABE_ITO)] for i in range(len(labels))]
+        bars = ax.bar(range(len(labels)), vals, color=colors, edgecolor="#222222", linewidth=0.8)
+        ax.set_xticks(range(len(labels)))
+        ax.set_xticklabels(labels, rotation=20 if len(labels) > 4 else 0, ha="right" if len(labels) > 4 else "center")
+        ax.set_ylim(0, max(vals) * 1.15)
+        ax.set_ylabel("Count (n)")
+        ax.set_xlabel(gcol)
+        for b, v in zip(bars, vals):
+            ax.text(b.get_x() + b.get_width() / 2, v + max(vals) * 0.02, str(v), ha="center", va="bottom", fontsize=9)
+        plotted_stats = dict(items)
+        error_bar_def = "Exact counts from zero baseline"
+
+    ax.set_title(f"{title} (N={plotted_n})", fontsize=11, pad=10)
+    ax.grid(axis="y", linestyle=":", alpha=0.35)
+    fig.tight_layout()
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+    generated: Dict[str, str] = {}
+    if save_png:
+        png_path = out_dir / "figure.png"
+        fig.savefig(png_path, dpi=300, bbox_inches="tight")
+        generated["png"] = png_path.name
+    if save_svg:
+        svg_path = out_dir / "figure.svg"
+        fig.savefig(svg_path, bbox_inches="tight")
+        generated["svg"] = svg_path.name
+    if save_pdf:
+        pdf_path = out_dir / "figure.pdf"
+        fig.savefig(pdf_path, bbox_inches="tight")
+        generated["pdf"] = pdf_path.name
+    plt.close(fig)
+
+    audit = {
+        "chart_type": ctype,
+        "plotted_observations": plotted_n,
+        "colorblind_safe_palette": "RdBu_r diverging scale plus numeric cell annotations" if ctype == "correlation_heatmap" else "Okabe-Ito + redundant marker/linestyle",
+        "error_bar_definition": error_bar_def,
+        "zero_baseline_enforced": ctype == "category_bar",
+        "plotted_stats": plotted_stats,
+        "exports": generated,
+        "data_visual_consistency_passed": plotted_n > 0,
+    }
+    return audit

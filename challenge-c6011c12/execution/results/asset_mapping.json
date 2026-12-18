@@ -1,0 +1,35 @@
+{
+  "schema_version": "1.0",
+  "figures": [
+    {
+      "output": "figure_a.svg",
+      "source": "[workspace]",
+      "preview": "figure_a.png"
+    },
+    {
+      "output": "figure_b.svg",
+      "source": "[workspace]",
+      "preview": "figure_b.png"
+    }
+  ],
+  "assets": [
+    {
+      "source": "[workspace]",
+      "file_name": "figure_a.svg",
+      "role": "provided_asset_or_figure",
+      "reuse": "Retain the case-specified object-to-stage association; do not substitute an unlisted asset."
+    },
+    {
+      "source": "[workspace]",
+      "file_name": "figure_b.svg",
+      "role": "provided_asset_or_figure",
+      "reuse": "Retain the case-specified object-to-stage association; do not substitute an unlisted asset."
+    }
+  ],
+  "style_config": "style_config.json",
+  "rules": [
+    "Preserve scientific text, geometry, orientation and node counts.",
+    "Reuse the same asset identifier for the same scientific object across stages.",
+    "Apply only color_map substitutions confirmed by the case or reviewer."
+  ]
+}

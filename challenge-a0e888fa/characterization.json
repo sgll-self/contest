@@ -1,0 +1,51 @@
+{
+  "schema": "sci-data-cleaning-qc/characterization/v1",
+  "version": "1.0.0",
+  "deviations_from_paper": [
+    {
+      "target": "no_silent_imputation",
+      "metric": "exact_match",
+      "actual_value": 1,
+      "reference_value": 1,
+      "score": 1.0,
+      "evidence_artifact": "metrics_json",
+      "explanation": "Synthetic cleaning fixture verifies missing_entry, invalid_sentinel (-999), below_lod (ND/<0.05), and true_zero (0.0) remain strictly distinguished without mean or zero imputation."
+    },
+    {
+      "target": "report_table_consistency",
+      "metric": "exact_match",
+      "actual_value": 1,
+      "reference_value": 1,
+      "score": 1.0,
+      "evidence_artifact": "metrics_json",
+      "explanation": "Row counts (rows_in - duplicates_removed == rows_out) and column null counts match cleaned_data.csv exactly."
+    },
+    {
+      "target": "negative_controls_and_determinism",
+      "metric": "exact_match",
+      "actual_value": 1,
+      "reference_value": 1,
+      "score": 1.0,
+      "evidence_artifact": "negative_controls_json",
+      "explanation": "Missing input, empty table, unmapped unit, and repeated deterministic runs all behave cleanly without uncaught tracebacks."
+    }
+  ],
+  "envelope": [
+    {
+      "param": "formats",
+      "values": ["CSV", "TSV", "JSON", "Markdown table", "SQLite"],
+      "tested": true
+    },
+    {
+      "param": "encodings",
+      "values": ["UTF-8", "UTF-8-BOM", "GB18030", "GBK", "Latin-1"],
+      "tested": true
+    }
+  ],
+  "failure_modes": [
+    {
+      "condition": "unmapped unit pair outside built-in dictionary",
+      "symptom": "Retains raw numeric value and marks column:unmapped_unit in _qc_flags rather than guessing conversion factors."
+    }
+  ]
+}

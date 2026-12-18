@@ -1,0 +1,1 @@
+reproduce: case_id=synthetic-viz-demo-001 status=success obs=17 exports=True det=True

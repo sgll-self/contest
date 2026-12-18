@@ -1,0 +1,74 @@
+{
+  "template_source": "[workspace]",
+  "template_sha256": "51b117a02c1445bf95d67cdd267beb6e542fc5b6b040f6fd42cf371296490294",
+  "slides": [
+    {
+      "slide": 1,
+      "role": "title",
+      "title": "Synthetic Nanozyme Study",
+      "layout": "Title and Content",
+      "layout_partname": "/ppt/slideLayouts/slideLayout2.xml",
+      "master_partname": "/ppt/slideMasters/slideMaster1.xml",
+      "target_master_matched": true,
+      "body_font_pt": 24,
+      "estimated_body_height_in": 1.02,
+      "body_box_height_in": 5.450001093613299,
+      "estimated_text_fits": true,
+      "notes_present": true,
+      "notes_repeat_page_text": false,
+      "figure": null,
+      "shape_count": 4
+    },
+    {
+      "slide": 2,
+      "role": "result",
+      "title": "Simulated control and nanozyme groups differ by 17 arbitrary units",
+      "layout": "Title and Content",
+      "layout_partname": "/ppt/slideLayouts/slideLayout2.xml",
+      "master_partname": "/ppt/slideMasters/slideMaster1.xml",
+      "target_master_matched": true,
+      "body_font_pt": 24,
+      "estimated_body_height_in": 1.42,
+      "body_box_height_in": 5.450001093613299,
+      "estimated_text_fits": true,
+      "notes_present": true,
+      "notes_repeat_page_text": false,
+      "figure": {
+        "source": "[workspace]",
+        "source_pixels": [
+          896,
+          560
+        ],
+        "placed_emu": [
+          7559039,
+          2344102,
+          4130040,
+          2581275
+        ],
+        "aspect_ratio_source": 1.6,
+        "aspect_ratio_placed": 1.6,
+        "aspect_ratio_preserved": true
+      },
+      "shape_count": 6
+    },
+    {
+      "slide": 3,
+      "role": "limitation",
+      "title": "Interpretation is limited to software validation",
+      "layout": "Title and Content",
+      "layout_partname": "/ppt/slideLayouts/slideLayout2.xml",
+      "master_partname": "/ppt/slideMasters/slideMaster1.xml",
+      "target_master_matched": true,
+      "body_font_pt": 24,
+      "estimated_body_height_in": 1.02,
+      "body_box_height_in": 5.450001093613299,
+      "estimated_text_fits": true,
+      "notes_present": true,
+      "notes_repeat_page_text": false,
+      "figure": null,
+      "shape_count": 4
+    }
+  ],
+  "all_target_masters_matched": true,
+  "all_text_estimates_fit": true
+}

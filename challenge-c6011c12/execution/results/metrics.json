@@ -1,0 +1,16 @@
+{
+  "synthetic_demo": true,
+  "figures_generated": 2,
+  "structure_pass": true,
+  "validation_exit": 0,
+  "fonts_unified": true,
+  "scientific_text_preserved": true,
+  "previews_rendered": true,
+  "renderers": [
+    "pymupdf-svg",
+    "pymupdf-svg"
+  ],
+  "no_svg_negative_exit": 2,
+  "no_svg_honestly_failed": true,
+  "passed": true
+}

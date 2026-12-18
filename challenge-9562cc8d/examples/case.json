@@ -1,0 +1,15 @@
+{
+  "case_id": "synthetic-viz-demo-001",
+  "synthetic_demo": true,
+  "title": "Synthetic Catalyst Yield Distribution",
+  "data_file": "viz_groups.csv",
+  "group_col": "treatment",
+  "y_col": "yield_mg",
+  "units": {"yield_mg": "mg"},
+  "output_contract": {
+    "figure_png": "figure.png",
+    "figure_svg": "figure.svg",
+    "caption": "figure_caption.md",
+    "audit": "chart_audit.json"
+  }
+}

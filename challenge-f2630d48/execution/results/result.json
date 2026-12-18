@@ -1,0 +1,34 @@
+{
+  "corrected_figure": "corrected.svg",
+  "label_check": "label_audit.json",
+  "output_contract": {
+    "corrected_figure": "corrected.svg",
+    "label_check": "label_audit.json"
+  },
+  "case_id": "synthetic-label-demo",
+  "status": "success",
+  "sources": [
+    {
+      "path": "labels.svg",
+      "sha256": "b6e6922fe945f740e22a032ce3f2b0410c931003e7ebc68471ec8d00e39d59c2"
+    },
+    {
+      "path": "label_map.json",
+      "sha256": "de20160f42716acdcf8cfac3a2b407d64b72f64f6516dd362e406a6c014bd335"
+    }
+  ],
+  "uncertainty": [],
+  "change_log": [
+    "Replaced 2 case-specified labels in labels.svg; language=bilingual; exact/non-target checks=True."
+  ],
+  "artifacts": {
+    "corrected.svg": "corrected.svg",
+    "label_audit.json": "label_audit.json",
+    "corrected.png": "corrected.png"
+  },
+  "figure_files": [
+    "corrected.svg"
+  ],
+  "language_version": "bilingual",
+  "label_audit": "label_audit.json"
+}

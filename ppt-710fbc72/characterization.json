@@ -1,0 +1,11 @@
+{
+  "task": "whole-deck academic PPT template and format adaptation",
+  "entry": "scripts/workflow.py",
+  "mode": "template",
+  "innovations": [
+    "target-template SHA256 and per-slide master-part audit",
+    "readable-size text-fit estimation without silent content deletion",
+    "whole-deck source/output slide differences and image-aspect checks"
+  ],
+  "examples_are_synthetic": true
+}

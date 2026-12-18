@@ -1,0 +1,10 @@
+{
+  "case_id": "synthetic-label-demo",
+  "synthetic_demo": true,
+  "target_figure": "labels.svg",
+  "target_language": "bilingual",
+  "output_contract": {
+    "corrected_figure": "corrected.svg",
+    "label_check": "label_audit.json"
+  }
+}

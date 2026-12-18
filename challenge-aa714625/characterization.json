@@ -1,0 +1,12 @@
+{
+  "task": "specification-controlled scientific artwork export and file preflight",
+  "entry": "scripts/export_artwork.py",
+  "interface": "export_artwork.py <requirements.json> <figure_script.py> <output_dir>",
+  "formats": ["TIFF", "PDF", "EPS"],
+  "innovations": [
+    "native-resolution rasterization followed by independent file re-reading",
+    "per-measurement provenance in preflight reports",
+    "honest partial delivery when a required measured check fails"
+  ],
+  "examples_are_synthetic": true
+}

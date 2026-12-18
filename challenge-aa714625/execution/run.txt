@@ -1,0 +1,1 @@
+Real TIFF/PDF/EPS export and re-read checks; see metrics.json and per-format preflight reports.

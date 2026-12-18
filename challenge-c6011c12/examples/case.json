@@ -1,0 +1,10 @@
+{
+  "case_id": "synthetic-series-demo",
+  "synthetic_demo": true,
+  "figures": ["figure_a.svg", "figure_b.svg"],
+  "output_contract": {
+    "style_configuration": "style_config.json",
+    "asset_to_figure_mapping": "asset_mapping.json",
+    "structure_audit": "series_audit.json"
+  }
+}

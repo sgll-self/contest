@@ -1,0 +1,1 @@
+Synthetic bilingual labels and Unicode units were actually replaced in SVG and rendered; non-target structures were compared.

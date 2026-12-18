@@ -1,0 +1,39 @@
+{
+  "cleaned_table": "cleaned_data.csv",
+  "quality_report": "data_quality_report.md",
+  "change_log_file": "cleaning_changelog.json",
+  "output_contract": {
+    "cleaned_table": "cleaned_data.csv",
+    "quality_report": "data_quality_report.md",
+    "change_log_file": "cleaning_changelog.json"
+  },
+  "case_id": "synthetic-cleaning-demo-001",
+  "status": "success",
+  "sources": [
+    {
+      "path": "[workspace]",
+      "sha256": "eaf3c3222a041909272f806ae59ced79fd8ef6fa35a56f524a7b94dcf44fbef7"
+    },
+    {
+      "path": "[workspace]",
+      "sha256": "2b69438addeff65e3e7a933da6f5ea3077838fb1c1eba6d75929508f416d1adb"
+    },
+    {
+      "path": "[workspace]",
+      "sha256": "4e996d4fcf2b68456b14586691da55336fc8973f0a35f0c186024ef30cd2681b"
+    }
+  ],
+  "uncertainty": [
+    "1 outlier values flagged and retained for domain review."
+  ],
+  "change_log": [
+    "Cleaned dirty_samples.csv: 7 -> 6 rows, 1 unit conversions, 1 outlier flags."
+  ],
+  "artifacts": {
+    "cleaned_data.csv": "cleaned_data.csv",
+    "data_quality_report.json": "data_quality_report.json",
+    "data_quality_report.md": "data_quality_report.md",
+    "cleaning_changelog.json": "cleaning_changelog.json",
+    "cleaning_rules.json": "cleaning_rules.json"
+  }
+}

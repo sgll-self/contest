@@ -1,0 +1,54 @@
+{
+  "case_id": "synthetic-paper-ppt-demo",
+  "evidence": [
+    {
+      "slide": 1,
+      "source": "paper.pdf",
+      "page": 1,
+      "locator": "title",
+      "quote": "Synthetic Nanozyme Study: Demonstration Only",
+      "quote_verified": true
+    },
+    {
+      "slide": 2,
+      "source": "paper.pdf",
+      "page": 1,
+      "locator": "research question",
+      "quote": "Research question: Can a catalase-mimetic nanozyme reduce oxidative stress in a simulated cell model?",
+      "quote_verified": true
+    },
+    {
+      "slide": 3,
+      "source": "paper.pdf",
+      "page": 2,
+      "locator": "Methods",
+      "quote": "The synthetic workflow compared a control group and a nanozyme group using six independent simulated samples per group.",
+      "quote_verified": true
+    },
+    {
+      "slide": 4,
+      "source": "paper.pdf",
+      "page": 3,
+      "locator": "Results",
+      "quote": "The simulated mean difference was -17 arbitrary units with a 95 percent confidence interval from -22 to -12.",
+      "quote_verified": true
+    },
+    {
+      "slide": 5,
+      "source": "paper.pdf",
+      "page": 3,
+      "locator": "Limitations",
+      "quote": "Generalization to biological systems is unknown because no physical experiment was performed.",
+      "quote_verified": true
+    },
+    {
+      "slide": 6,
+      "source": "paper.pdf",
+      "page": 2,
+      "locator": "Methods",
+      "quote": "All numerical observations were simulated for software validation and are not experimental evidence.",
+      "quote_verified": true
+    }
+  ],
+  "verification": "Exact normalized source quote at declared page/slide; semantic adequacy still requires scientific review."
+}

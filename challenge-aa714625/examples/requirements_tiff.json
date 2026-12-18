@@ -1,0 +1,12 @@
+{
+  "synthetic_demo": true,
+  "file_name": "figure.tiff",
+  "format": "TIFF",
+  "width_mm": 90,
+  "height_mm": 60,
+  "dpi": 300,
+  "color_mode": "RGB",
+  "compression": "tiff_lzw",
+  "min_line_width_pt": 1.0,
+  "max_file_size_mb": 8
+}

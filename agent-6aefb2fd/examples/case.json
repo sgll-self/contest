@@ -1,0 +1,17 @@
+{
+  "case_id": "synthetic-multistep-demo-001",
+  "synthetic_demo": true,
+  "title": "Synthetic Multistep Catalysis Analysis",
+  "data_file": "raw_trials.csv",
+  "group_col": "catalyst",
+  "value_col": "conversion_pct",
+  "units": {"conversion_pct": "%"},
+  "workorder": {"primary_key": ["sample_id"], "duplicate_conflict_action": "retain_and_flag"},
+  "output_contract": {
+    "cleaned_table": "cleaned_data.csv",
+    "stats": "stats_results.json",
+    "figure": "figure.png",
+    "report": "analysis_report.md",
+    "audit": "pipeline_audit.json"
+  }
+}

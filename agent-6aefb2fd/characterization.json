@@ -1,0 +1,21 @@
+{
+  "schema": "sci-multistep-data-pipeline/characterization/v1",
+  "version": "1.0.0",
+  "deviations_from_paper": [
+    {
+      "target": "cross_step_parity",
+      "metric": "exact_match",
+      "actual_value": 1,
+      "reference_value": 1,
+      "score": 1.0,
+      "evidence_artifact": "metrics_json",
+      "explanation": "Cleaning row count matches statistical analysis row count and report backfilled numbers."
+    }
+  ],
+  "envelope": [
+    {"param": "stages", "values": ["ingest", "clean", "stats", "visualize", "report_backfill"], "tested": true}
+  ],
+  "failure_modes": [
+    {"condition": "empty input table", "symptom": "Halts cleanly after ingest checkpoint with status=partial."}
+  ]
+}

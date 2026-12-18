@@ -1,0 +1,86 @@
+{
+  "file": "figure.tiff",
+  "all_pass": true,
+  "checks": {
+    "file_readable": {
+      "required": true,
+      "measured": true,
+      "pass": true,
+      "measurement_source": "reopened exported file"
+    },
+    "format": {
+      "required": "TIFF",
+      "measured": "TIFF",
+      "pass": true,
+      "measurement_source": "file parser"
+    },
+    "physical_size_mm": {
+      "required": [
+        90.0,
+        60.0
+      ],
+      "measured": [
+        89.916,
+        59.944
+      ],
+      "pass": true,
+      "measurement_source": "file dimensions and DPI/page box"
+    },
+    "resolution_dpi": {
+      "required": 300,
+      "measured": [
+        300.0,
+        300.0
+      ],
+      "pass": true,
+      "measurement_source": "TIFF metadata after native rasterization"
+    },
+    "color_mode": {
+      "required": "RGB",
+      "measured": "RGB",
+      "pass": true,
+      "measurement_source": "Pillow image mode"
+    },
+    "compression": {
+      "required": "tiff_lzw",
+      "measured": "tiff_lzw",
+      "pass": true,
+      "measurement_source": "Pillow TIFF tag"
+    },
+    "minimum_line_width_pt": {
+      "required": 1.0,
+      "measured": 1.0,
+      "pass": true,
+      "measurement_source": "matplotlib artist introspection after export settings"
+    },
+    "file_size_bytes": {
+      "required": {
+        "maximum": 8388608.0
+      },
+      "measured": 68436,
+      "pass": true,
+      "measurement_source": "filesystem stat"
+    },
+    "edge_clearance": {
+      "required": "no detected edge clipping",
+      "measured": {
+        "border_content_ratio": 0.0,
+        "heuristic_threshold": 0.02
+      },
+      "pass": true,
+      "measurement_source": "rendered preview border heuristic; inspect preview visually"
+    }
+  },
+  "export": {
+    "format": "TIFF",
+    "requested_dpi": 300,
+    "native_raster_pixels": [
+      1062,
+      708
+    ],
+    "rasterization_dpi": 300
+  },
+  "limitations": [
+    "Edge clearance is a rendered-border heuristic, not a claim of external viewer compatibility."
+  ]
+}

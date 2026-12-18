@@ -1,0 +1,15 @@
+{
+  "synthetic_demo": true,
+  "three_adapted_slides": true,
+  "exact_target_template_hash": true,
+  "every_slide_target_master": true,
+  "wide_template_dimensions": true,
+  "all_text_fit": true,
+  "figure_aspect_preserved": true,
+  "all_page_evidence_verified": true,
+  "whole_deck_diff": true,
+  "honest_rendering_status": true,
+  "missing_template_rejected": true,
+  "validation_exit": 0,
+  "passed": true
+}

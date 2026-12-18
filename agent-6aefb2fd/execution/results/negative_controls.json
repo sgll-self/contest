@@ -1,0 +1,6 @@
+{
+  "passed": true,
+  "empty_status": "partial",
+  "visualization_failure_delivers_partial_pipeline": true,
+  "determinism_equal_sha256": true
+}

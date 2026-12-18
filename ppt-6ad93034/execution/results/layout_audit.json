@@ -1,0 +1,33 @@
+{
+  "slides": [
+    {
+      "slide": 1,
+      "layout": "Title Slide",
+      "layout_partname": "/ppt/slideLayouts/slideLayout1.xml",
+      "master_partname": "/ppt/slideMasters/slideMaster1.xml",
+      "target_master_matched": true,
+      "estimated_text_fits": true,
+      "notes_present": true
+    },
+    {
+      "slide": 2,
+      "layout": "Title and Content",
+      "layout_partname": "/ppt/slideLayouts/slideLayout2.xml",
+      "master_partname": "/ppt/slideMasters/slideMaster1.xml",
+      "target_master_matched": true,
+      "estimated_text_fits": true,
+      "notes_present": true
+    },
+    {
+      "slide": 3,
+      "layout": "Title and Content",
+      "layout_partname": "/ppt/slideLayouts/slideLayout2.xml",
+      "master_partname": "/ppt/slideMasters/slideMaster1.xml",
+      "target_master_matched": true,
+      "estimated_text_fits": true,
+      "notes_present": true
+    }
+  ],
+  "all_target_masters_matched": true,
+  "all_text_estimates_fit": true
+}

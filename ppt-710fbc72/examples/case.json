@@ -1,0 +1,11 @@
+{
+  "case_id": "synthetic-ppt-template-demo",
+  "synthetic_demo": true,
+  "source_deck": "starting_deck.pptx",
+  "template_file": "target_template.pptx",
+  "output_contract": {
+    "adapted_presentation": "presentation.pptx",
+    "layout_checks": "layout_audit.json",
+    "slide_differences": "slide_diff.json"
+  }
+}

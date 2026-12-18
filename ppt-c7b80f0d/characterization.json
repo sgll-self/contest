@@ -1,0 +1,11 @@
+{
+  "task": "paper to claim-led editable academic presentation",
+  "entry": "scripts/workflow.py",
+  "mode": "paper",
+  "innovations": [
+    "verbatim quote verification at each declared page locator",
+    "source-bound figure clipping and aspect-ratio preservation",
+    "separate scientific, layout and rendering evidence"
+  ],
+  "examples_are_synthetic": true
+}

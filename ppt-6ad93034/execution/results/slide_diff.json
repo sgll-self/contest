@@ -1,0 +1,106 @@
+{
+  "case_id": "synthetic-ppt-edit-demo",
+  "source_sha256": "acc5360ca17de9b2044d7ae53e04f660650ca790fa27ac02828f5390d4926658",
+  "output_sha256": "d0f1b365f454be23dac2b58b5450fc74d4b9ae30e3fb80fbf32aae4565a196b9",
+  "changes": [
+    {
+      "slide": 2,
+      "shape_id": 2,
+      "action": "replace_title",
+      "reason": "Make the slide title a source-bounded claim rather than a generic label.",
+      "evidence": [
+        {
+          "source": "starting_deck.pptx",
+          "slide": 2,
+          "locator": "body",
+          "quote": "Control: 42 +/- 4 arbitrary units; nanozyme: 25 +/- 3 arbitrary units; n=6 simulated samples per group."
+        }
+      ],
+      "rollback": "Restore source deck SHA256 acc5360ca17de9b2044d7ae53e04f660650ca790fa27ac02828f5390d4926658 or reverse this recorded edit."
+    },
+    {
+      "slide": 2,
+      "shape_id": 3,
+      "action": "replace_text",
+      "reason": "Concise formatting while preserving every numerical value and the synthetic sample size.",
+      "evidence": [
+        {
+          "source": "starting_deck.pptx",
+          "slide": 2,
+          "locator": "body",
+          "quote": "Control: 42 +/- 4 arbitrary units; nanozyme: 25 +/- 3 arbitrary units; n=6 simulated samples per group."
+        }
+      ],
+      "rollback": "Restore source deck SHA256 acc5360ca17de9b2044d7ae53e04f660650ca790fa27ac02828f5390d4926658 or reverse this recorded edit."
+    },
+    {
+      "slide": 2,
+      "shape_id": null,
+      "action": "update_notes",
+      "reason": "Add speaker guidance that does not repeat the revised page text.",
+      "evidence": [
+        {
+          "source": "starting_deck.pptx",
+          "slide": 2,
+          "locator": "body",
+          "quote": "Control: 42 +/- 4 arbitrary units; nanozyme: 25 +/- 3 arbitrary units; n=6 simulated samples per group."
+        }
+      ],
+      "rollback": "Restore source deck SHA256 acc5360ca17de9b2044d7ae53e04f660650ca790fa27ac02828f5390d4926658 or reverse this recorded edit."
+    }
+  ],
+  "slide_diff": [
+    {
+      "slide": 1,
+      "text_changed": false,
+      "before_text": [
+        "Synthetic Nanozyme Study",
+        "Demonstration only; no physical experiment was performed."
+      ],
+      "after_text": [
+        "Synthetic Nanozyme Study",
+        "Demonstration only; no physical experiment was performed."
+      ],
+      "shape_count_before": 2,
+      "shape_count_after": 2,
+      "targeted_shape_ids": [],
+      "intended_change": false
+    },
+    {
+      "slide": 2,
+      "text_changed": true,
+      "before_text": [
+        "Results",
+        "Control: 42 +/- 4 arbitrary units; nanozyme: 25 +/- 3 arbitrary units; n=6 simulated samples per group."
+      ],
+      "after_text": [
+        "Simulated oxidative stress was lower in the nanozyme group",
+        "Control: 42 +/- 4; nanozyme: 25 +/- 3 arbitrary units (n=6 simulated samples per group)."
+      ],
+      "shape_count_before": 2,
+      "shape_count_after": 2,
+      "targeted_shape_ids": [
+        2,
+        3
+      ],
+      "intended_change": true
+    },
+    {
+      "slide": 3,
+      "text_changed": false,
+      "before_text": [
+        "Limitations",
+        "No physical experiment was performed; do not infer biological efficacy."
+      ],
+      "after_text": [
+        "Limitations",
+        "No physical experiment was performed; do not infer biological efficacy."
+      ],
+      "shape_count_before": 2,
+      "shape_count_after": 2,
+      "targeted_shape_ids": [],
+      "intended_change": false
+    }
+  ],
+  "non_target_policy": "Only listed slides and shapes are edited; source deck remains unchanged for rollback."
+}

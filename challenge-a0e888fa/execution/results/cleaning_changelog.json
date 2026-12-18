@@ -1,0 +1,61 @@
+{
+  "case_id": "synthetic-cleaning-demo-001",
+  "changes": [
+    {
+      "row": 1,
+      "column": "sampled_at",
+      "rule_id": "date_iso8601",
+      "before": "2026/01/05",
+      "after": "2026-01-05",
+      "reason": "Normalized date format to ISO-8601."
+    },
+    {
+      "row": 2,
+      "column": "conc",
+      "rule_id": "unit_conversion",
+      "before": "12500.0 ug/L",
+      "after": "12.5 mg/L",
+      "reason": "ug/L->mg/L (*0.001)"
+    },
+    {
+      "row": 2,
+      "column": "unit",
+      "rule_id": "unit_metadata_normalize",
+      "before": "ug/L",
+      "after": "mg/L",
+      "reason": "Aligned row-level unit metadata with the declared target unit after value conversion."
+    },
+    {
+      "row": 4,
+      "column": "conc",
+      "rule_id": "classify_below_lod",
+      "before": "ND",
+      "after": null,
+      "reason": "Classified as below_lod; not imputed."
+    },
+    {
+      "row": 5,
+      "column": "conc",
+      "rule_id": "classify_invalid_sentinel",
+      "before": "-999",
+      "after": null,
+      "reason": "Classified as invalid_sentinel; not imputed."
+    },
+    {
+      "row": 6,
+      "column": "conc",
+      "rule_id": "classify_missing_entry",
+      "before": " ",
+      "after": null,
+      "reason": "Classified as missing_entry; not imputed."
+    },
+    {
+      "row": 2,
+      "column": "sample_id,batch",
+      "rule_id": "dedup_primary_key",
+      "before": "row_2",
+      "after": "merged_to_row_1",
+      "reason": "Exact duplicate under declared key; conflicts=none"
+    }
+  ]
+}

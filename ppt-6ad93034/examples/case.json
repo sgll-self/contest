@@ -1,0 +1,10 @@
+{
+  "case_id": "synthetic-ppt-edit-demo",
+  "synthetic_demo": true,
+  "starting_deck": "starting_deck.pptx",
+  "output_contract": {
+    "edited_presentation": "presentation.pptx",
+    "changes": "slide_diff.json",
+    "evidence": "evidence_map.json"
+  }
+}

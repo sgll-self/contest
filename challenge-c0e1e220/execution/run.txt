@@ -1,0 +1,1 @@
+reproduce: case_id=synthetic-stats-demo-001 status=success valid=True test=kruskal_wallis det=True

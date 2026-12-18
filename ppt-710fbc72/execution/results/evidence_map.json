@@ -1,0 +1,27 @@
+{
+  "case_id": "synthetic-ppt-template-demo",
+  "evidence": [
+    {
+      "slide": 1,
+      "source": "starting_deck.pptx",
+      "locator": "slide text",
+      "quote": "Synthetic Nanozyme Study Demonstration only; no physical experiment was performed.",
+      "quote_verified": true
+    },
+    {
+      "slide": 2,
+      "source": "starting_deck.pptx",
+      "locator": "body",
+      "quote": "Control: 42 +/- 4 arbitrary units; nanozyme: 25 +/- 3 arbitrary units; n=6 simulated samples per group.",
+      "quote_verified": true
+    },
+    {
+      "slide": 3,
+      "source": "starting_deck.pptx",
+      "locator": "slide text",
+      "quote": "Limitations No physical experiment was performed; do not infer biological efficacy.",
+      "quote_verified": true
+    }
+  ],
+  "verification": "Exact normalized source quote at declared page/slide; semantic adequacy still requires scientific review."
+}

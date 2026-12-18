@@ -1,0 +1,191 @@
+{
+  "case_id": "synthetic-stats-demo-001",
+  "metadata": {
+    "source": "experiment_groups.csv"
+  },
+  "analysis": {
+    "rows": 18,
+    "numeric_columns": [
+      "yield_mg",
+      "purity_pct"
+    ],
+    "categorical_columns": [
+      "sample_id",
+      "treatment"
+    ],
+    "missing_counts_excluded_not_zeroed": {
+      "sample_id": 0,
+      "treatment": 0,
+      "yield_mg": 1,
+      "purity_pct": 1
+    },
+    "selected_group_column": "treatment",
+    "overall_descriptives": {
+      "yield_mg": {
+        "n": 17,
+        "mean": 52.882353,
+        "sd": 11.223426,
+        "se": 2.722081,
+        "ci95_mean": [
+          47.1118,
+          58.652906
+        ],
+        "median": 51.9,
+        "q1": 44.8,
+        "q3": 58.3,
+        "iqr": 13.5,
+        "quartile_method": "Hyndman-Fan type 7 (linear interpolation)",
+        "min": 41.7,
+        "max": 88.5,
+        "skewness": 1.8724,
+        "excess_kurtosis": 4.0009
+      }
+    },
+    "group_comparisons": {
+      "yield_mg": {
+        "analysis_type": "multi_group",
+        "groups": [
+          "Control",
+          "Catalyst_A",
+          "Catalyst_B"
+        ],
+        "descriptives": {
+          "Control": {
+            "n": 6,
+            "mean": 43.4,
+            "sd": 1.412799,
+            "se": 0.576773,
+            "ci95_mean": [
+              41.917359,
+              44.882641
+            ],
+            "median": 43.3,
+            "q1": 42.325,
+            "q3": 44.5,
+            "iqr": 2.175,
+            "quartile_method": "Hyndman-Fan type 7 (linear interpolation)",
+            "min": 41.7,
+            "max": 45.2,
+            "skewness": 0.1095,
+            "excess_kurtosis": -1.4594
+          },
+          "Catalyst_A": {
+            "n": 5,
+            "mean": 65.42,
+            "sd": 12.941291,
+            "se": 5.787521,
+            "ci95_mean": [
+              49.351265,
+              81.488735
+            ],
+            "median": 60.1,
+            "q1": 59.2,
+            "q3": 61.0,
+            "iqr": 1.8,
+            "quartile_method": "Hyndman-Fan type 7 (linear interpolation)",
+            "min": 58.3,
+            "max": 88.5,
+            "skewness": 1.4774,
+            "excess_kurtosis": 0.2199
+          },
+          "Catalyst_B": {
+            "n": 6,
+            "mean": 51.916667,
+            "sd": 0.949561,
+            "se": 0.387657,
+            "ci95_mean": [
+              50.920163,
+              52.91317
+            ],
+            "median": 52.0,
+            "q1": 51.375,
+            "q3": 52.625,
+            "iqr": 1.25,
+            "quartile_method": "Hyndman-Fan type 7 (linear interpolation)",
+            "min": 50.5,
+            "max": 53.0,
+            "skewness": -0.3184,
+            "excess_kurtosis": -1.1464
+          }
+        },
+        "assumptions": {
+          "normality": {
+            "Control": {
+              "test": "jarque_bera_fallback",
+              "statistic": 0.54445,
+              "p_value": 0.761682,
+              "normal_assumed": false
+            },
+            "Catalyst_A": {
+              "test": "jarque_bera_fallback",
+              "statistic": 1.829,
+              "p_value": 0.400717,
+              "normal_assumed": false
+            },
+            "Catalyst_B": {
+              "test": "jarque_bera_fallback",
+              "statistic": 0.42994,
+              "p_value": 0.806567,
+              "normal_assumed": false
+            }
+          },
+          "homogeneity": {
+            "test": "levene_median",
+            "statistic": 1.21919,
+            "p_value": 0.325,
+            "equal_var": true
+          }
+        },
+        "selected_test": "kruskal_wallis",
+        "p_value": 0.000811,
+        "effect_sizes": {
+          "eta_squared": 0.6604,
+          "epsilon_squared": 0.8739
+        },
+        "sensitivity": {
+          "one_way_anova": {
+            "F": 13.614,
+            "df1": 2,
+            "df2": 14,
+            "p": 0.000521
+          },
+          "kruskal_wallis": {
+            "H": 14.2353,
+            "df": 2,
+            "p": 0.000811
+          }
+        },
+        "pairwise_posthoc": [
+          {
+            "pair": "Control vs Catalyst_A",
+            "mean_diff": -22.02,
+            "hedges_g": -2.3163,
+            "cliffs_delta": -1.0,
+            "p_raw": 0.00617,
+            "p_holm": 0.01234,
+            "p_fdr_bh": 0.00617
+          },
+          {
+            "pair": "Control vs Catalyst_B",
+            "mean_diff": -8.516667,
+            "hedges_g": -6.5313,
+            "cliffs_delta": -1.0,
+            "p_raw": 0.003948,
+            "p_holm": 0.011844,
+            "p_fdr_bh": 0.00617
+          },
+          {
+            "pair": "Catalyst_A vs Catalyst_B",
+            "mean_diff": 13.503333,
+            "hedges_g": 1.4262,
+            "cliffs_delta": 1.0,
+            "p_raw": 0.00617,
+            "p_holm": 0.01234,
+            "p_fdr_bh": 0.00617
+          }
+        ]
+      }
+    },
+    "correlations": []
+  }
+}

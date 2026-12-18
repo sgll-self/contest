@@ -1,0 +1,6 @@
+{
+  "passed": true,
+  "sqlite_status": "success",
+  "zero_variance_exit": 0,
+  "determinism_equal_sha256": true
+}

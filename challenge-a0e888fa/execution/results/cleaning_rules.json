@@ -1,0 +1,11 @@
+{
+  "dictionary_used": true,
+  "workorder_used": true,
+  "column_rename_map": {
+    "sample_id": "sample_id",
+    "batch": "batch",
+    "sampled_at": "sampled_at",
+    "conc": "conc",
+    "unit": "unit"
+  }
+}

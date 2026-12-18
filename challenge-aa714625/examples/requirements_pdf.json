@@ -1,0 +1,9 @@
+{
+  "synthetic_demo": true,
+  "file_name": "figure.pdf",
+  "format": "PDF",
+  "width_mm": 100,
+  "height_mm": 70,
+  "embed_fonts": true,
+  "min_line_width_pt": 0.8
+}

@@ -1,0 +1,29 @@
+{
+  "stats_json": "stats_results.json",
+  "report_md": "statistical_report.md",
+  "reproduce_script": "reproduce_analysis.py",
+  "output_contract": {
+    "stats_json": "stats_results.json",
+    "report_md": "statistical_report.md",
+    "reproduce_script": "reproduce_analysis.py"
+  },
+  "case_id": "synthetic-stats-demo-001",
+  "status": "success",
+  "sources": [
+    {
+      "path": "[workspace]",
+      "sha256": "f0bb444dce30b03a909475a2e018cab4be8f354c5b7d70430d9c4e4a7643bdef"
+    }
+  ],
+  "uncertainty": [
+    "Missing or sentinel values were excluded per variable rather than imputed."
+  ],
+  "change_log": [
+    "Analyzed experiment_groups.csv (18 rows): 1 numeric vars, 1 group comparisons, 0 correlations."
+  ],
+  "artifacts": {
+    "stats_results.json": "stats_results.json",
+    "statistical_report.md": "statistical_report.md",
+    "reproduce_analysis.py": "reproduce_analysis.py"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "synthetic_demo": true,
+  "exact_bilingual_and_unicode": true,
+  "all_targets_found": true,
+  "non_target_geometry_preserved": true,
+  "non_target_text_preserved": true,
+  "no_estimated_overlap": true,
+  "preview_rendered": true,
+  "renderer": "pymupdf-svg",
+  "validation_exit": 0,
+  "missing_target_honestly_partial": true,
+  "one_requested_language_version": true,
+  "passed": true
+}

@@ -1,0 +1,12 @@
+{
+  "case_id": "synthetic-stats-demo-001",
+  "synthetic_demo": true,
+  "data_file": "experiment_groups.csv",
+  "group_col": "treatment",
+  "value_col": "yield_mg",
+  "output_contract": {
+    "stats_json": "stats_results.json",
+    "report_md": "statistical_report.md",
+    "reproduce_script": "reproduce_analysis.py"
+  }
+}

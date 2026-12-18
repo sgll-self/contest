@@ -1,0 +1,51 @@
+{
+  "case_id": "synthetic-label-demo",
+  "source": "labels.svg",
+  "output": "corrected.svg",
+  "language_version": "bilingual",
+  "labels": [
+    {
+      "id": "dose",
+      "before": "Loading",
+      "expected": "Catalyst loading\n催化剂负载量",
+      "actual_lines": [
+        "Catalyst loading",
+        "催化剂负载量"
+      ],
+      "found": true,
+      "exact_text_after_whitespace_normalization": true,
+      "scientific_qualifiers_retained": true,
+      "font_size": 16.0,
+      "estimated_max_width": 128.64000000000001,
+      "max_width": 160.0,
+      "pass": true
+    },
+    {
+      "id": "unit",
+      "before": "umol/L",
+      "expected": "µmol L⁻¹",
+      "actual_lines": [
+        "µmol L⁻¹"
+      ],
+      "found": true,
+      "exact_text_after_whitespace_normalization": true,
+      "scientific_qualifiers_retained": true,
+      "font_size": 16.0,
+      "estimated_max_width": 66.72,
+      "max_width": 110.0,
+      "pass": true
+    }
+  ],
+  "all_targets_found": true,
+  "all_target_text_exact": true,
+  "non_target_geometry_preserved": true,
+  "non_target_text_preserved": true,
+  "estimated_text_overlaps": [],
+  "overlap_check": "approximate untransformed text boxes; visual preview inspection remains required",
+  "passed": true,
+  "render": {
+    "rendered": true,
+    "renderer": "pymupdf-svg",
+    "dpi": 160
+  }
+}

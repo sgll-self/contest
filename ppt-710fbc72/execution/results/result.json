@@ -1,0 +1,42 @@
+{
+  "adapted_presentation": "presentation.pptx",
+  "layout_checks": "layout_audit.json",
+  "slide_differences": "slide_diff.json",
+  "output_contract": {
+    "adapted_presentation": "presentation.pptx",
+    "layout_checks": "layout_audit.json",
+    "slide_differences": "slide_diff.json"
+  },
+  "case_id": "synthetic-ppt-template-demo",
+  "status": "partial",
+  "sources": [
+    {
+      "path": "starting_deck.pptx",
+      "sha256": "cb580700c385c95b01e80af03fda5b66cc4502c41e6382a2e5ba82515c789f64"
+    },
+    {
+      "path": "target_template.pptx",
+      "sha256": "51b117a02c1445bf95d67cdd267beb6e542fc5b6b040f6fd42cf371296490294"
+    },
+    {
+      "path": "result_chart.png",
+      "sha256": "62a04c9bf6c60d3b8cd054d39dd42190345e84c752498fffc97cd9a59b009c28"
+    }
+  ],
+  "uncertainty": [
+    "No LibreOffice executable or existing presentation.pdf; PPTX rendering was not performed."
+  ],
+  "change_log": [
+    "Built template presentation from actual inputs; editable PPTX, evidence map, layout audit and rendering status were generated deterministically."
+  ],
+  "artifacts": {
+    "presentation.pptx": "presentation.pptx",
+    "slide_plan.json": "slide_plan.json",
+    "evidence_map.json": "evidence_map.json",
+    "layout_audit.json": "layout_audit.json",
+    "slide_diff.json": "slide_diff.json",
+    "render_report.json": "render_report.json"
+  },
+  "presentation": "presentation.pptx",
+  "evidence_map": "evidence_map.json"
+}

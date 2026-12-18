@@ -1,0 +1,35 @@
+{
+  "cleaned_table": "cleaned_data.csv",
+  "stats": "stats_results.json",
+  "figure": "figure.png",
+  "report": "analysis_report.md",
+  "audit": "pipeline_audit.json",
+  "output_contract": {
+    "cleaned_table": "cleaned_data.csv",
+    "stats": "stats_results.json",
+    "figure": "figure.png",
+    "report": "analysis_report.md",
+    "audit": "pipeline_audit.json"
+  },
+  "case_id": "synthetic-multistep-demo-001",
+  "status": "success",
+  "sources": [
+    {
+      "path": "[workspace]",
+      "sha256": "a30c8ba44f9c4fec5b607846509bc523b9ac52b5f52094e83289036c272f6ab0"
+    }
+  ],
+  "uncertainty": [],
+  "change_log": [
+    "Completed 5-step pipeline on raw_trials.csv: 17->16 rows, consistency=True."
+  ],
+  "artifacts": {
+    "cleaned_data.csv": "cleaned_data.csv",
+    "stats_results.json": "stats_results.json",
+    "figure.png": "figure.png",
+    "figure.svg": "figure.svg",
+    "figure.pdf": "figure.pdf",
+    "analysis_report.md": "analysis_report.md",
+    "pipeline_audit.json": "pipeline_audit.json"
+  }
+}

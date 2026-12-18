@@ -1,0 +1,1 @@
+Two synthetic SVGs were actually rewritten, rendered when available, and checked for exact text/geometry preservation.

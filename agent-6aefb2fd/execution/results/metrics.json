@@ -1,0 +1,10 @@
+{
+  "synthetic_demo": true,
+  "rows_in": 17,
+  "rows_out": 16,
+  "plotted_observations": 15,
+  "cross_step_passed": true,
+  "exports_valid": true,
+  "determinism_passed": true,
+  "negative_controls_passed": true
+}

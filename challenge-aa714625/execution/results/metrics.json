@@ -1,0 +1,56 @@
+{
+  "synthetic_demo": true,
+  "exports": {
+    "tiff": {
+      "exit_code": 0,
+      "all_pass": true,
+      "file_bytes": 68436,
+      "checks": {
+        "file_readable": true,
+        "format": true,
+        "physical_size_mm": true,
+        "resolution_dpi": true,
+        "color_mode": true,
+        "compression": true,
+        "minimum_line_width_pt": true,
+        "file_size_bytes": true,
+        "edge_clearance": true
+      },
+      "preview_exists": true
+    },
+    "pdf": {
+      "exit_code": 0,
+      "all_pass": true,
+      "file_bytes": 12141,
+      "checks": {
+        "file_readable": true,
+        "format": true,
+        "physical_size_mm": true,
+        "vector_content": true,
+        "font_embedding": true,
+        "minimum_line_width_pt": true,
+        "file_size_bytes": true,
+        "edge_clearance": true
+      },
+      "preview_exists": true
+    },
+    "eps": {
+      "exit_code": 0,
+      "all_pass": true,
+      "file_bytes": 32580,
+      "checks": {
+        "file_readable": true,
+        "format": true,
+        "physical_size_mm": true,
+        "vector_content": true,
+        "font_embedding": true,
+        "minimum_line_width_pt": true,
+        "file_size_bytes": true,
+        "edge_clearance": true
+      },
+      "preview_exists": false
+    }
+  },
+  "negative_controls_passed": true,
+  "passed": true
+}

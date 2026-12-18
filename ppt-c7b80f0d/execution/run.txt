@@ -1,0 +1,1 @@
+Synthetic PDF -> authored six-slide plan -> real editable PPTX; evidence, notes, template, fit and rendering state checked. Binary PPTX/PDF are not packaged.

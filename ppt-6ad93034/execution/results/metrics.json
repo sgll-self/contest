@@ -1,0 +1,14 @@
+{
+  "synthetic_demo": true,
+  "source_unchanged": true,
+  "slide_count_preserved": true,
+  "only_slide_two_text_changed": true,
+  "new_values_preserved": true,
+  "all_notes_present": true,
+  "all_edit_evidence_verified": true,
+  "diff_records_three_slides": true,
+  "honest_rendering_status": true,
+  "missing_edit_evidence_rejected": true,
+  "validation_exit": 0,
+  "passed": true
+}

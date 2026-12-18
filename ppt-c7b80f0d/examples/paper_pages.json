@@ -1,0 +1,29 @@
+{
+  "synthetic_demo": true,
+  "pages": [
+    {
+      "title": "Synthetic Nanozyme Study: Demonstration Only",
+      "lines": [
+        "Research question: Can a catalase-mimetic nanozyme reduce oxidative stress in a simulated cell model?",
+        "The study was designed to test activity under controlled pH and temperature conditions."
+      ]
+    },
+    {
+      "title": "Methods",
+      "lines": [
+        "The synthetic workflow compared a control group and a nanozyme group using six independent simulated samples per group.",
+        "Mean values are reported with standard deviations; the two-sided Welch test was used at alpha 0.05.",
+        "All numerical observations were simulated for software validation and are not experimental evidence."
+      ]
+    },
+    {
+      "title": "Results and Limitations",
+      "lines": [
+        "The control group showed 42 +/- 4 arbitrary units, compared with 25 +/- 3 arbitrary units in the nanozyme group.",
+        "The simulated mean difference was -17 arbitrary units with a 95 percent confidence interval from -22 to -12.",
+        "The reported p value was 0.004; this value describes only the synthetic dataset.",
+        "Generalization to biological systems is unknown because no physical experiment was performed."
+      ]
+    }
+  ]
+}

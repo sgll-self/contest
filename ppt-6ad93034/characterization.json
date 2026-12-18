@@ -1,0 +1,11 @@
+{
+  "task": "academic presentation generation and non-destructive local editing",
+  "entry": "scripts/workflow.py",
+  "mode": "edit_or_generate",
+  "innovations": [
+    "shape-targeted editing with source-deck rollback hash",
+    "per-slide before/after text and shape diff",
+    "evidence required for every content edit"
+  ],
+  "examples_are_synthetic": true
+}

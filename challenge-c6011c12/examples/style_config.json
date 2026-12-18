@@ -1,0 +1,9 @@
+{
+  "synthetic_demo": true,
+  "font_family": "DejaVu Sans",
+  "stroke_width": 2,
+  "color_map": {
+    "#D55E00": "#0072B2",
+    "#E69F00": "#0072B2"
+  }
+}

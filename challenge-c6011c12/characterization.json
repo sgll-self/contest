@@ -1,0 +1,11 @@
+{
+  "task": "scientific series figure asset reuse and style unification",
+  "entry": "scripts/workflow.py",
+  "editable_format": "SVG",
+  "innovations": [
+    "explicit semantic-color substitution rather than occurrence-rank recoloring",
+    "before/after geometry, text, node-count and orientation hashes",
+    "reusable asset-to-figure and style configuration"
+  ],
+  "examples_are_synthetic": true
+}

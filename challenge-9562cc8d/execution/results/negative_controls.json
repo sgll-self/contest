@@ -1,0 +1,12 @@
+{
+  "passed": true,
+  "scatter_exit": 0,
+  "pairwise_complete_heatmap": true,
+  "empty_status": "partial",
+  "exports_verified": {
+    "png": true,
+    "svg": true,
+    "pdf": true
+  },
+  "determinism_equal_sha256": true
+}

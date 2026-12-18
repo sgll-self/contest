@@ -1,0 +1,31 @@
+{
+  "schema": "sci-statistical-analysis-interpreter/characterization/v1",
+  "version": "1.0.0",
+  "deviations_from_paper": [
+    {
+      "target": "assumption_driven_selection",
+      "metric": "exact_match",
+      "actual_value": 1,
+      "reference_value": 1,
+      "score": 1.0,
+      "evidence_artifact": "metrics_json",
+      "explanation": "Synthetic skewed multi-group fixture triggers Kruskal-Wallis + Holm/BH post-hoc + Hedges g / Cliff delta while keeping sensitivity ANOVA results."
+    },
+    {
+      "target": "missing_not_coerced_to_zero",
+      "metric": "exact_match",
+      "actual_value": 1,
+      "reference_value": 1,
+      "score": 1.0,
+      "evidence_artifact": "metrics_json",
+      "explanation": "NA and -999 values are excluded per variable with accurate missing counts rather than coerced to 0."
+    }
+  ],
+  "envelope": [
+    {"param": "formats", "values": ["CSV", "TSV", "JSON", "SQLite"], "tested": true},
+    {"param": "tests", "values": ["Welch t", "Mann-Whitney U", "ANOVA", "Kruskal-Wallis", "Pearson/Spearman"], "tested": true}
+  ],
+  "failure_modes": [
+    {"condition": "sample size < 2 per group", "symptom": "Reports insufficient_groups and partial status instead of dividing by zero."}
+  ]
+}

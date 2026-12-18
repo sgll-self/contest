@@ -1,0 +1,146 @@
+{
+  "columns": [
+    "sample_id",
+    "batch",
+    "sampled_at",
+    "conc",
+    "unit"
+  ],
+  "column_rename_map": {
+    "sample_id": "sample_id",
+    "batch": "batch",
+    "sampled_at": "sampled_at",
+    "conc": "conc",
+    "unit": "unit"
+  },
+  "rows_in": 7,
+  "rows_out": 6,
+  "duplicates_removed": 1,
+  "missing_breakdown": {
+    "conc": {
+      "below_lod": 1,
+      "invalid_sentinel": 1,
+      "missing_entry": 1
+    }
+  },
+  "post_clean_nulls": {
+    "sample_id": 0,
+    "batch": 0,
+    "sampled_at": 0,
+    "conc": 3,
+    "unit": 0
+  },
+  "pre_dedup_classified_nulls": {
+    "sample_id": 0,
+    "batch": 0,
+    "sampled_at": 0,
+    "conc": 3,
+    "unit": 0
+  },
+  "unit_conversions": [
+    {
+      "row": 2,
+      "column": "conc",
+      "before": 12500.0,
+      "after": 12.5,
+      "rule": "ug/L->mg/L (*0.001)"
+    }
+  ],
+  "outlier_flags": [
+    {
+      "row": 7,
+      "column": "conc",
+      "value": 850.0,
+      "rule": "physical_bound_violation",
+      "action": "flagged_retained",
+      "iqr_bounds": [
+        -2500.0,
+        3362.5
+      ]
+    }
+  ],
+  "duplicate_groups": [
+    {
+      "key_columns": [
+        "sample_id",
+        "batch"
+      ],
+      "key": [
+        "s001",
+        "b1"
+      ],
+      "kept_source_row": 1,
+      "duplicate_source_row": 2,
+      "value_conflicts": [],
+      "action": "dropped_exact_duplicate"
+    }
+  ],
+  "change_records": [
+    {
+      "row": 1,
+      "column": "sampled_at",
+      "rule_id": "date_iso8601",
+      "before": "2026/01/05",
+      "after": "2026-01-05",
+      "reason": "Normalized date format to ISO-8601."
+    },
+    {
+      "row": 2,
+      "column": "conc",
+      "rule_id": "unit_conversion",
+      "before": "12500.0 ug/L",
+      "after": "12.5 mg/L",
+      "reason": "ug/L->mg/L (*0.001)"
+    },
+    {
+      "row": 2,
+      "column": "unit",
+      "rule_id": "unit_metadata_normalize",
+      "before": "ug/L",
+      "after": "mg/L",
+      "reason": "Aligned row-level unit metadata with the declared target unit after value conversion."
+    },
+    {
+      "row": 4,
+      "column": "conc",
+      "rule_id": "classify_below_lod",
+      "before": "ND",
+      "after": null,
+      "reason": "Classified as below_lod; not imputed."
+    },
+    {
+      "row": 5,
+      "column": "conc",
+      "rule_id": "classify_invalid_sentinel",
+      "before": "-999",
+      "after": null,
+      "reason": "Classified as invalid_sentinel; not imputed."
+    },
+    {
+      "row": 6,
+      "column": "conc",
+      "rule_id": "classify_missing_entry",
+      "before": " ",
+      "after": null,
+      "reason": "Classified as missing_entry; not imputed."
+    },
+    {
+      "row": 2,
+      "column": "sample_id,batch",
+      "rule_id": "dedup_primary_key",
+      "before": "row_2",
+      "after": "merged_to_row_1",
+      "reason": "Exact duplicate under declared key; conflicts=none"
+    }
+  ],
+  "consistency_check": {
+    "passed": true,
+    "rows_in_minus_dedup_equals_rows_out": "7 - 1 == 6"
+  },
+  "table_metadata": {
+    "source_file": "dirty_samples.csv",
+    "encoding": "utf-8-sig",
+    "decode_replacements": 0,
+    "delimiter": ","
+  }
+}

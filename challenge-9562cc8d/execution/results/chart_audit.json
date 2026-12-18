@@ -1,0 +1,68 @@
+{
+  "case_id": "synthetic-viz-demo-001",
+  "spec": {
+    "chart_type": "box_jitter",
+    "group_col": "treatment",
+    "x_col": null,
+    "y_col": "yield_mg",
+    "numeric_columns": [
+      "yield_mg",
+      "temp_c"
+    ],
+    "categorical_columns": [
+      "sample_id",
+      "treatment"
+    ],
+    "time_columns": [],
+    "rationale": "Grouped comparison (`treatment` vs `yield_mg`); boxplot + individual jittered points + mean/95% CI exposes spread and sample size.",
+    "rejected_alternatives": [
+      {
+        "chart": "pie_chart",
+        "reason": "Angle/area decoding is inaccurate and unsuited for distribution comparison."
+      },
+      {
+        "chart": "dynamite_bar",
+        "reason": "Bar-only plots hide sample distribution, skew, and outliers."
+      }
+    ]
+  },
+  "audit": {
+    "chart_type": "box_jitter",
+    "plotted_observations": 17,
+    "colorblind_safe_palette": "Okabe-Ito + redundant marker/linestyle",
+    "error_bar_definition": "Box=IQR with median line; black diamond/whisker=mean ± 95% CI (normal approx); points=individual observations",
+    "zero_baseline_enforced": false,
+    "plotted_stats": {
+      "Control": {
+        "n": 6,
+        "median": 43.3,
+        "mean": 43.4,
+        "ci95_half": 1.1305,
+        "min": 41.7,
+        "max": 45.2
+      },
+      "Catalyst_A": {
+        "n": 5,
+        "median": 60.1,
+        "mean": 60.62,
+        "ci95_half": 2.0958,
+        "min": 58.3,
+        "max": 64.5
+      },
+      "Catalyst_B": {
+        "n": 6,
+        "median": 52.0,
+        "mean": 51.9167,
+        "ci95_half": 0.7598,
+        "min": 50.5,
+        "max": 53.0
+      }
+    },
+    "exports": {
+      "png": "figure.png",
+      "svg": "figure.svg",
+      "pdf": "figure.pdf"
+    },
+    "data_visual_consistency_passed": true
+  }
+}

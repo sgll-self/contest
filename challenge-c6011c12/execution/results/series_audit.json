@@ -1,0 +1,57 @@
+{
+  "case_id": "synthetic-series-demo",
+  "figures": [
+    {
+      "figure": "figure_a.svg",
+      "preview": "figure_a.png",
+      "source": "[workspace]",
+      "audit": {
+        "source": "figure_a.svg",
+        "text_preserved": true,
+        "geometry_preserved": true,
+        "node_count_before": 5,
+        "node_count_after": 5,
+        "canvas_orientation_preserved": true,
+        "before_sha256": "f43649611fa459e3433c1d7ee8482ef29455626483381fbc811e91362cca3e4e",
+        "after_sha256": "f43649611fa459e3433c1d7ee8482ef29455626483381fbc811e91362cca3e4e",
+        "changes": {
+          "stroke_width": 3,
+          "font_attributes": 2
+        },
+        "passed": true
+      },
+      "render": {
+        "rendered": true,
+        "renderer": "pymupdf-svg",
+        "dpi": 160
+      }
+    },
+    {
+      "figure": "figure_b.svg",
+      "preview": "figure_b.png",
+      "source": "[workspace]",
+      "audit": {
+        "source": "figure_b.svg",
+        "text_preserved": true,
+        "geometry_preserved": true,
+        "node_count_before": 5,
+        "node_count_after": 5,
+        "canvas_orientation_preserved": true,
+        "before_sha256": "f43649611fa459e3433c1d7ee8482ef29455626483381fbc811e91362cca3e4e",
+        "after_sha256": "f43649611fa459e3433c1d7ee8482ef29455626483381fbc811e91362cca3e4e",
+        "changes": {
+          "stroke_width": 3,
+          "color_attributes": 1,
+          "font_attributes": 2
+        },
+        "passed": true
+      },
+      "render": {
+        "rendered": true,
+        "renderer": "pymupdf-svg",
+        "dpi": 160
+      }
+    }
+  ],
+  "all_structure_checks_pass": true
+}

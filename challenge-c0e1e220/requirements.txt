@@ -1,0 +1,1 @@
+# Python 3.10+ standard library sufficient; scipy>=1.10 optional.

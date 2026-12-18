@@ -1,0 +1,35 @@
+{
+  "schema_version": "1.0",
+  "mode": "template",
+  "synthetic_demo": true,
+  "template": "target_template.pptx",
+  "deck_title": "Synthetic Nanozyme Study",
+  "slide_count": 3,
+  "exact_slide_count": true,
+  "min_body_font_pt": 16,
+  "slides": [
+    {
+      "role": "title",
+      "title": "Synthetic Nanozyme Study",
+      "claim": "Demonstration-only academic deck",
+      "bullets": ["Software validation material; no physical experiment"],
+      "evidence": [{"source": "starting_deck.pptx", "slide": 1, "locator": "slide text", "quote": "Synthetic Nanozyme Study Demonstration only; no physical experiment was performed."}],
+      "notes": "Open with the demonstration-only boundary so the audience cannot mistake the numerical example for biological evidence."
+    },
+    {
+      "role": "result",
+      "title": "Simulated control and nanozyme groups differ by 17 arbitrary units",
+      "bullets": ["Control: 42 +/- 4 arbitrary units", "Nanozyme: 25 +/- 3 arbitrary units; n=6 simulated samples per group"],
+      "figure": {"path": "result_chart.png", "caption": "Synthetic group means; error bars show standard deviations."},
+      "evidence": [{"source": "starting_deck.pptx", "slide": 2, "locator": "body", "quote": "Control: 42 +/- 4 arbitrary units; nanozyme: 25 +/- 3 arbitrary units; n=6 simulated samples per group."}],
+      "notes": "Compare the group locations and spread without claiming experimental efficacy; explain that the difference is 42 minus 25 arbitrary units."
+    },
+    {
+      "role": "limitation",
+      "title": "Interpretation is limited to software validation",
+      "bullets": ["No physical experiment was performed", "Biological generalization remains unsupported"],
+      "evidence": [{"source": "starting_deck.pptx", "slide": 3, "locator": "slide text", "quote": "Limitations No physical experiment was performed; do not infer biological efficacy."}],
+      "notes": "End on the evidential boundary and direct any biological questions to a future physical experiment rather than extrapolating."
+    }
+  ]
+}

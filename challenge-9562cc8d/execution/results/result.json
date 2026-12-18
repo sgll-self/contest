@@ -1,0 +1,32 @@
+{
+  "figure_png": "figure.png",
+  "figure_svg": "figure.svg",
+  "caption": "figure_caption.md",
+  "audit": "chart_audit.json",
+  "output_contract": {
+    "figure_png": "figure.png",
+    "figure_svg": "figure.svg",
+    "caption": "figure_caption.md",
+    "audit": "chart_audit.json"
+  },
+  "case_id": "synthetic-viz-demo-001",
+  "status": "success",
+  "sources": [
+    {
+      "path": "[workspace]",
+      "sha256": "f8171826a6e868f5cec1a7b83fe8f10056fed5463be6e3ced60b906ddcc34e1e"
+    }
+  ],
+  "uncertainty": [],
+  "change_log": [
+    "Generated box_jitter figure (17 obs) with PNG/SVG/PDF and consistency audit."
+  ],
+  "artifacts": {
+    "figure.png": "figure.png",
+    "figure.svg": "figure.svg",
+    "figure.pdf": "figure.pdf",
+    "chart_audit.json": "chart_audit.json",
+    "figure_caption.md": "figure_caption.md",
+    "plot_reproduce.py": "plot_reproduce.py"
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "style_configuration": "style_config.json",
+  "asset_to_figure_mapping": "asset_mapping.json",
+  "structure_audit": "series_audit.json",
+  "output_contract": {
+    "style_configuration": "style_config.json",
+    "asset_to_figure_mapping": "asset_mapping.json",
+    "structure_audit": "series_audit.json"
+  },
+  "case_id": "synthetic-series-demo",
+  "status": "success",
+  "sources": [
+    {
+      "path": "figure_a.svg",
+      "sha256": "5cab61a16a5aac4e01b845316e416ad4d752082f6248933867808be4139ae5bb"
+    },
+    {
+      "path": "figure_b.svg",
+      "sha256": "6c9382a5f523221e589466c95611a5a14143ad2df37b0165e7cc6eae5a4be879"
+    },
+    {
+      "path": "style_config.json",
+      "sha256": "5cfcdfb93792e8978434d15e1228a51ab8bf6b9cba6fdabc028861fcdfe1ed95"
+    }
+  ],
+  "uncertainty": [],
+  "change_log": [
+    "Unified 2 real SVG figures using explicit reusable style and asset mappings; structure checks=True."
+  ],
+  "artifacts": {
+    "style_config.json": "style_config.json",
+    "asset_mapping.json": "asset_mapping.json",
+    "series_audit.json": "series_audit.json",
+    "figure_a.svg": "figure_a.svg",
+    "figure_a.png": "figure_a.png",
+    "figure_b.svg": "figure_b.svg",
+    "figure_b.png": "figure_b.png"
+  },
+  "figure_files": [
+    "figure_a.svg",
+    "figure_b.svg"
+  ],
+  "style_config": "style_config.json",
+  "asset_mapping": "asset_mapping.json"
+}

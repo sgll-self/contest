@@ -1,0 +1,23 @@
+{
+  "synthetic_demo": true,
+  "language": "bilingual",
+  "font_family": "DejaVu Sans",
+  "min_font_size": 10,
+  "replacements": [
+    {
+      "id": "dose",
+      "before": "Loading",
+      "en": "Catalyst loading",
+      "zh": "催化剂负载量",
+      "order": "en-zh",
+      "max_width": 160
+    },
+    {
+      "id": "unit",
+      "before": "umol/L",
+      "after": "µmol L⁻¹",
+      "language": "original",
+      "max_width": 110
+    }
+  ]
+}

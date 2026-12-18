@@ -1,0 +1,30 @@
+"""Acceptance checks for real academic template adaptation."""
+import json
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+
+
+def main() -> int:
+    r = ROOT / "execution" / "results"
+    m = json.loads((r / "metrics.json").read_text(encoding="utf-8"))
+    layout = json.loads((r / "layout_audit.json").read_text(encoding="utf-8"))
+    diff = json.loads((r / "slide_diff.json").read_text(encoding="utf-8"))
+    checks = {
+        "all_slides_adapted": m["three_adapted_slides"] and m["every_slide_target_master"],
+        "exact_target_template": m["exact_target_template_hash"] and bool(layout["template_sha256"]),
+        "target_dimensions": m["wide_template_dimensions"],
+        "readable_fit": m["all_text_fit"],
+        "figure_aspect_ratio": m["figure_aspect_preserved"],
+        "page_evidence": m["all_page_evidence_verified"],
+        "whole_deck_diff": len(diff["slides"]) == 3,
+        "honest_rendering": m["honest_rendering_status"],
+        "missing_template_negative_control": m["missing_template_rejected"],
+    }
+    passed = all(checks.values())
+    print(json.dumps({"passed": passed, "checks": checks}, ensure_ascii=False))
+    return 0 if passed else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

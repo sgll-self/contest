@@ -1,0 +1,1 @@
+Three source slides were rebuilt on every target-template layout; template hash, masters, fit, aspect ratio, evidence and whole-deck diff were checked.

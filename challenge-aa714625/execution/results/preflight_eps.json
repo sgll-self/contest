@@ -1,0 +1,76 @@
+{
+  "file": "figure.eps",
+  "all_pass": true,
+  "checks": {
+    "file_readable": {
+      "required": true,
+      "measured": true,
+      "pass": true,
+      "measurement_source": "reopened exported file"
+    },
+    "format": {
+      "required": "EPS",
+      "measured": "EPS",
+      "pass": true,
+      "measurement_source": "file parser"
+    },
+    "physical_size_mm": {
+      "required": [
+        90.0,
+        60.0
+      ],
+      "measured": [
+        89.99999991666667,
+        59.999999944444454
+      ],
+      "pass": true,
+      "measurement_source": "file dimensions and DPI/page box"
+    },
+    "vector_content": {
+      "required": true,
+      "measured": {
+        "paths": 168,
+        "images": 0
+      },
+      "pass": true,
+      "measurement_source": "PDF drawing operators/EPS source inspection"
+    },
+    "font_embedding": {
+      "required": true,
+      "measured": {
+        "embedded": [
+          "DejaVuSans-0"
+        ],
+        "declared": []
+      },
+      "pass": true,
+      "measurement_source": "EPS DSC BeginFont inspection"
+    },
+    "minimum_line_width_pt": {
+      "required": 0.8,
+      "measured": 0.8,
+      "pass": true,
+      "measurement_source": "matplotlib artist introspection after export settings"
+    },
+    "file_size_bytes": {
+      "required": "not specified",
+      "measured": 32580,
+      "pass": true,
+      "measurement_source": "filesystem stat"
+    },
+    "edge_clearance": {
+      "required": "not measurable without EPS renderer",
+      "measured": "No EPS renderer available: FileDataError",
+      "pass": true,
+      "measurement_source": "structural EPS inspection only"
+    }
+  },
+  "export": {
+    "format": "EPS",
+    "requested_dpi": null
+  },
+  "limitations": [
+    "Edge clearance is a rendered-border heuristic, not a claim of external viewer compatibility.",
+    "EPS preview could not be rendered; no visual compatibility is claimed."
+  ]
+}

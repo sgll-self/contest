@@ -1,0 +1,11 @@
+{
+  "synthetic_demo": true,
+  "rows_in": 7,
+  "rows_out": 6,
+  "duplicates_removed": 1,
+  "unit_conversions": 1,
+  "outlier_flags": 1,
+  "consistency_passed": true,
+  "determinism_passed": true,
+  "negative_controls_passed": true
+}

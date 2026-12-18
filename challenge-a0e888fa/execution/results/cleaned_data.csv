@@ -1,0 +1,7 @@
+sample_id,batch,sampled_at,conc,unit,_source_row,_qc_flags
+S-001,B1,2026-01-05,12.5,mg/L,1,
+S-002,B1,2026-01-06,0.0,mg/L,3,
+S-003,B1,2026-01-06,,mg/L,4,conc:below_lod
+S-004,B1,2026-01-07,,mg/L,5,conc:invalid_sentinel
+S-005,B2,2026-01-08,,mg/L,6,conc:missing_entry
+S-006,B2,2026-01-09,850.0,mg/L,7,conc:physical_bound_violation

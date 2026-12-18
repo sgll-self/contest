@@ -1,0 +1,11 @@
+{
+  "synthetic_demo": true,
+  "missing_sentinels": [-999, -9999],
+  "columns": {
+    "sample_id": {"type": "string"},
+    "batch": {"type": "string"},
+    "sampled_at": {"type": "date"},
+    "conc": {"type": "numeric", "target_unit": "mg/L", "min": 0.0, "max": 500.0},
+    "unit": {"type": "string"}
+  }
+}

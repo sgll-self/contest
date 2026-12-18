@@ -1,0 +1,100 @@
+"""Reproduce synthetic cleaning, negative controls, and determinism checks locally."""
+from __future__ import annotations
+
+import hashlib
+import json
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPTS = ROOT / "scripts"
+if str(SCRIPTS) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS))
+
+from common_case import read_json, write_json, write_text  # noqa: E402
+from clean_core import clean_dataset  # noqa: E402
+from workflow import main as wf_main  # noqa: E402
+
+
+def _sha(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def main() -> int:
+    examples = ROOT / "examples"
+    results = ROOT / "execution" / "results"
+    results.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="repro_clean_") as tmp:
+        t = Path(tmp)
+        w1, o1 = t / "w1", t / "o1"
+        w2, o2 = t / "w2", t / "o2"
+        assert wf_main(["prepare", "--input", str(examples), "--work", str(w1), "--out", str(o1)]) == 0
+        early = read_json(o1 / "result.json")
+        assert early["status"] == "partial"
+
+        assert wf_main(["clean", "--input", str(examples), "--work", str(w1), "--out", str(o1)]) == 0
+        assert wf_main(["validate", "--input", str(examples), "--out", str(o1)]) == 0
+
+        assert wf_main(["clean", "--input", str(examples), "--work", str(w2), "--out", str(o2)]) == 0
+        det_ok = all(
+            _sha(o1 / fn) == _sha(o2 / fn)
+            for fn in ("cleaned_data.csv", "data_quality_report.json", "data_quality_report.md", "cleaning_changelog.json")
+        )
+
+        # Negative controls
+        missing_dir = t / "missing_in"
+        missing_dir.mkdir()
+        rc_missing = wf_main(["clean", "--input", str(missing_dir), "--work", str(t / "wm"), "--out", str(t / "om")])
+
+        empty_dir = t / "empty_in"
+        empty_dir.mkdir()
+        write_json(empty_dir / "case.json", {"case_id": "neg-empty", "output_contract": {"cleaned_table": "cleaned_data.csv"}})
+        (empty_dir / "empty.csv").write_text("sample_id,conc\n", encoding="utf-8")
+        rc_empty = wf_main(["clean", "--input", str(empty_dir), "--work", str(t / "we"), "--out", str(t / "oe")])
+        empty_res = read_json(t / "oe" / "result.json")
+
+        rep = read_json(o1 / "data_quality_report.json")
+        # A declared sample key alone cannot authorize deletion of conflicting
+        # repeated measurements; both observations must survive by default.
+        conflict = clean_dataset(
+            ["sample_id", "value"],
+            [{"sample_id": "S1", "value": "1.0"}, {"sample_id": "S1", "value": "2.0"}],
+            workorder={"primary_key": ["sample_id"]},
+        )
+        conflict_ok = conflict["rows_out"] == 2 and conflict["duplicates_removed"] == 0
+        res = read_json(o1 / "result.json")
+        val = read_json(o1 / "validation.json")
+        neg = {
+            "passed": rc_missing == 2 and rc_empty == 0 and empty_res["status"] == "partial" and det_ok and conflict_ok,
+            "missing_input_exit": rc_missing,
+            "empty_table_status": empty_res["status"],
+            "conflicting_repeated_measurements_retained": conflict_ok,
+            "determinism_equal_sha256": det_ok,
+        }
+        metrics = {
+            "synthetic_demo": True,
+            "rows_in": rep["rows_in"],
+            "rows_out": rep["rows_out"],
+            "duplicates_removed": rep["duplicates_removed"],
+            "unit_conversions": len(rep["unit_conversions"]),
+            "outlier_flags": len(rep["outlier_flags"]),
+            "consistency_passed": rep["consistency_check"]["passed"],
+            "determinism_passed": det_ok,
+            "negative_controls_passed": neg["passed"],
+        }
+        for fn in ("cleaned_data.csv", "data_quality_report.json", "data_quality_report.md", "cleaning_changelog.json", "cleaning_rules.json", "result.json", "validation.json"):
+            (results / fn).write_text((o1 / fn).read_text(encoding="utf-8"), encoding="utf-8", newline="\n")
+        write_json(results / "negative_controls.json", neg)
+        write_json(results / "metrics.json", metrics)
+        write_text(
+            ROOT / "execution" / "run.txt",
+            f"reproduce: case_id={res['case_id']} status={res['status']} valid={val['valid']} "
+            f"rows={rep['rows_in']}->{rep['rows_out']} det={det_ok} neg={neg['passed']}\n",
+        )
+        print(json.dumps({"metrics": metrics, "negative_controls": neg}, ensure_ascii=False))
+        return 0 if (val["valid"] and neg["passed"]) else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

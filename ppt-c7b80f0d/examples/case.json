@@ -1,0 +1,12 @@
+{
+  "case_id": "synthetic-paper-ppt-demo",
+  "synthetic_demo": true,
+  "paper_file": "paper.pdf",
+  "template_file": "template.pptx",
+  "slide_count": 6,
+  "output_contract": {
+    "editable_presentation": "presentation.pptx",
+    "page_evidence": "evidence_map.json",
+    "render_record": "render_report.json"
+  }
+}

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 220" width="420" height="220">
+  <rect id="reactor" x="40" y="85" width="130" height="70" rx="8" fill="#E69F00" stroke="#222222" stroke-width="2"/>
+  <line id="arrow" x1="170" y1="120" x2="260" y2="120" stroke="#222222" stroke-width="2"/>
+  <circle id="product" cx="295" cy="120" r="30" fill="#0072B2" stroke="#222222" stroke-width="2"/>
+  <text id="dose" x="70" y="45" font-family="Arial" font-size="16" fill="#222222">Loading</text>
+  <text id="unit" x="205" y="185" font-family="Arial" font-size="16" fill="#222222">umol/L</text>
+  <text id="fixed" x="105" y="125" text-anchor="middle" font-family="Arial" font-size="15" fill="#222222">Reactor</text>
+</svg>

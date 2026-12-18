@@ -1,0 +1,31 @@
+{
+  "schema": "sci-research-data-viz/characterization/v1",
+  "version": "1.0.0",
+  "deviations_from_paper": [
+    {
+      "target": "publication_exports_and_consistency",
+      "metric": "exact_match",
+      "actual_value": 1,
+      "reference_value": 1,
+      "score": 1.0,
+      "evidence_artifact": "metrics_json",
+      "explanation": "Generates valid 300 DPI PNG, editable SVG, and PDF from real data while matching plotted sample counts to valid non-missing rows."
+    },
+    {
+      "target": "colorblind_and_chart_selection",
+      "metric": "exact_match",
+      "actual_value": 1,
+      "reference_value": 1,
+      "score": 1.0,
+      "evidence_artifact": "metrics_json",
+      "explanation": "Uses Okabe-Ito palette with redundant markers/linestyles and rejects unsuited pie/dynamite plots."
+    }
+  ],
+  "envelope": [
+    {"param": "chart_types", "values": ["box_jitter", "scatter_regression", "time_series", "category_bar"], "tested": true},
+    {"param": "exports", "values": ["PNG 300dpi", "SVG", "PDF"], "tested": true}
+  ],
+  "failure_modes": [
+    {"condition": "empty or all-missing dataset", "symptom": "Returns partial status with explicit uncertainty instead of plotting fabricated data."}
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "case_id": "synthetic-cleaning-demo-001",
+  "synthetic_demo": true,
+  "data_file": "dirty_samples.csv",
+  "dictionary_file": "dictionary.json",
+  "output_contract": {
+    "cleaned_table": "cleaned_data.csv",
+    "quality_report": "data_quality_report.md",
+    "change_log_file": "cleaning_changelog.json"
+  }
+}

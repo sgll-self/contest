@@ -1,0 +1,10 @@
+{
+  "task": "exact scientific figure label correction and Chinese-English layout",
+  "entry": "scripts/workflow.py",
+  "innovations": [
+    "per-label language control for symbols and units",
+    "qualifier-preserving bilingual wrapping",
+    "independent non-target text and geometry audits"
+  ],
+  "examples_are_synthetic": true
+}

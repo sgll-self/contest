@@ -1,0 +1,11 @@
+{
+  "case_id": "synthetic-export-demo",
+  "status": "success",
+  "synthetic_demo": true,
+  "artifacts": {
+    "metrics": "metrics.json"
+  },
+  "uncertainty": [
+    "Local synthetic checks are not official benchmark results."
+  ]
+}

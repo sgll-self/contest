@@ -1,0 +1,7 @@
+{
+  "passed": true,
+  "missing_input_exit": 2,
+  "empty_table_status": "partial",
+  "conflicting_repeated_measurements_retained": true,
+  "determinism_equal_sha256": true
+}

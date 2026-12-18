@@ -1,0 +1,5 @@
+{
+  "synthetic_demo": true,
+  "primary_key": ["sample_id", "batch"],
+  "duplicate_conflict_action": "retain_and_flag"
+}
