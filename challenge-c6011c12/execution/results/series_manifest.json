@@ -1,0 +1,22 @@
+{
+  "schema_version": "scientific-series-manifest-1.0",
+  "case_id": "synthetic-series-demo",
+  "requested_figures": [
+    "figure_a.svg",
+    "figure_b.svg"
+  ],
+  "source_sha256": {
+    "[workspace]": "5cab61a16a5aac4e01b845316e416ad4d752082f6248933867808be4139ae5bb",
+    "[workspace]": "6c9382a5f523221e589466c95611a5a14143ad2df37b0165e7cc6eae5a4be879"
+  },
+  "resolved_style_sha256": "afdfe7aa56426a38725c4b7d33d59b1abb06ea680189fddb6890a18b8b964f9b",
+  "output_sha256": {
+    "style_config.json": "afdfe7aa56426a38725c4b7d33d59b1abb06ea680189fddb6890a18b8b964f9b",
+    "asset_mapping.json": "485a0144f9fa110de86c4c715811c246e21f55396946d771aa02cd24893b25de",
+    "series_audit.json": "ac0b413b97bb25c7aeff29a3a5623e813ae037f25aecb26afdbe57431b435037",
+    "figure_a.svg": "c2b73c2df221084281d957357788a8025578388be48ea68ca5d68afc1397142b",
+    "figure_a.png": "71d729d6a045624f8ede2907d3e566cd3abc069e7a5a1ec90ca526a9d1533e65",
+    "figure_b.svg": "c2b73c2df221084281d957357788a8025578388be48ea68ca5d68afc1397142b",
+    "figure_b.png": "71d729d6a045624f8ede2907d3e566cd3abc069e7a5a1ec90ca526a9d1533e65"
+  }
+}

@@ -1,4 +1,6 @@
 {
   "passed": true,
-  "missing_svg_exit": 2
+  "missing_svg_exit": 2,
+  "missing_required_exit": 2,
+  "tampered_validate_exit": 2
 }

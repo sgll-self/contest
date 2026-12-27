@@ -31,5 +31,9 @@
     "Preserve scientific text, geometry, orientation and node counts.",
     "Reuse the same asset identifier for the same scientific object across stages.",
     "Apply only color_map substitutions confirmed by the case or reviewer."
+  ],
+  "case_declared_figures": [
+    "figure_a.svg",
+    "figure_b.svg"
   ]
 }

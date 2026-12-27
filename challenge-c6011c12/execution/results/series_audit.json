@@ -1,5 +1,9 @@
 {
   "case_id": "synthetic-series-demo",
+  "requested_figures": [
+    "figure_a.svg",
+    "figure_b.svg"
+  ],
   "figures": [
     {
       "figure": "figure_a.svg",
@@ -12,8 +16,10 @@
         "node_count_before": 5,
         "node_count_after": 5,
         "canvas_orientation_preserved": true,
-        "before_sha256": "f43649611fa459e3433c1d7ee8482ef29455626483381fbc811e91362cca3e4e",
-        "after_sha256": "f43649611fa459e3433c1d7ee8482ef29455626483381fbc811e91362cca3e4e",
+        "before_sha256": "4dd39609b5c14349b2853ce4fe738f71ce0f633213a4a0b91ee1b045f232b1ff",
+        "after_sha256": "4dd39609b5c14349b2853ce4fe738f71ce0f633213a4a0b91ee1b045f232b1ff",
+        "remaining_mapped_old_colors": [],
+        "all_declared_color_mappings_applied": true,
         "changes": {
           "stroke_width": 3,
           "font_attributes": 2
@@ -22,8 +28,15 @@
       },
       "render": {
         "rendered": true,
-        "renderer": "pymupdf-svg",
-        "dpi": 160
+        "renderer": "cairosvg",
+        "dpi": 160,
+        "font_fidelity": "Cairo/CSS font stack applied; visual inspection still required",
+        "width_px": 533,
+        "height_px": 300,
+        "png_dpi": null,
+        "expected_aspect": 1.7777777777777777,
+        "actual_aspect": 1.7766666666666666,
+        "aspect_preserved": true
       }
     },
     {
@@ -37,8 +50,10 @@
         "node_count_before": 5,
         "node_count_after": 5,
         "canvas_orientation_preserved": true,
-        "before_sha256": "f43649611fa459e3433c1d7ee8482ef29455626483381fbc811e91362cca3e4e",
-        "after_sha256": "f43649611fa459e3433c1d7ee8482ef29455626483381fbc811e91362cca3e4e",
+        "before_sha256": "4dd39609b5c14349b2853ce4fe738f71ce0f633213a4a0b91ee1b045f232b1ff",
+        "after_sha256": "4dd39609b5c14349b2853ce4fe738f71ce0f633213a4a0b91ee1b045f232b1ff",
+        "remaining_mapped_old_colors": [],
+        "all_declared_color_mappings_applied": true,
         "changes": {
           "stroke_width": 3,
           "color_attributes": 1,
@@ -48,10 +63,20 @@
       },
       "render": {
         "rendered": true,
-        "renderer": "pymupdf-svg",
-        "dpi": 160
+        "renderer": "cairosvg",
+        "dpi": 160,
+        "font_fidelity": "Cairo/CSS font stack applied; visual inspection still required",
+        "width_px": 533,
+        "height_px": 300,
+        "png_dpi": null,
+        "expected_aspect": 1.7777777777777777,
+        "actual_aspect": 1.7766666666666666,
+        "aspect_preserved": true
       }
     }
   ],
-  "all_structure_checks_pass": true
+  "all_structure_checks_pass": true,
+  "all_previews_rendered": true,
+  "font_fidelity_unconfirmed": false,
+  "limitations": []
 }

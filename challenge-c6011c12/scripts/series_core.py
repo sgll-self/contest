@@ -13,8 +13,8 @@ from typing import Any, Dict, Iterable, List, Tuple
 from xml.etree import ElementTree as ET
 
 SVG_NS = "http://www.w3.org/2000/svg"
-DRAWING_TAGS = {"path", "rect", "circle", "ellipse", "line", "polyline", "polygon", "text", "use"}
-GEOMETRY_ATTRS = {"d", "x", "y", "x1", "x2", "y1", "y2", "cx", "cy", "r", "rx", "ry", "points", "width", "height", "transform", "href", "viewBox"}
+DRAWING_TAGS = {"g", "path", "rect", "circle", "ellipse", "line", "polyline", "polygon", "text", "use", "image"}
+GEOMETRY_ATTRS = {"id", "class", "d", "x", "y", "x1", "x2", "y1", "y2", "cx", "cy", "r", "rx", "ry", "points", "width", "height", "transform", "href", "viewBox", "marker-start", "marker-mid", "marker-end", "clip-path", "mask"}
 
 
 def local(tag: str) -> str:
@@ -78,7 +78,7 @@ def parse_style(style: str) -> Dict[str, str]:
     for declaration in style.split(";"):
         if ":" in declaration:
             key, value = declaration.split(":", 1)
-            result[key.strip()] = value.strip()
+            result[key.strip().lower()] = value.strip()
     return result
 
 
@@ -86,16 +86,68 @@ def serialize_style(values: Dict[str, str]) -> str:
     return ";".join(f"{k}:{v}" for k, v in values.items())
 
 
+def color_token(value: str) -> str:
+    token = re.sub(r"\s+", "", value.strip().lower())
+    if re.fullmatch(r"#[0-9a-f]{3}", token):
+        token = "#" + "".join(ch * 2 for ch in token[1:])
+    rgb = re.fullmatch(r"rgb\((\d{1,3}),(\d{1,3}),(\d{1,3})\)", token)
+    if rgb and all(int(v) <= 255 for v in rgb.groups()):
+        token = "#" + "".join(f"{int(v):02x}" for v in rgb.groups())
+    return token
+
+
+def mapped_color(value: str, color_map: Dict[str, str]) -> str:
+    token = color_token(value)
+    if token in color_map:
+        return color_map[token]
+    # Preserve transparency when only the base RGB color is explicitly mapped.
+    rgba = re.fullmatch(r"rgba\((\d{1,3}),(\d{1,3}),(\d{1,3}),([^)]+)\)", token)
+    if rgba:
+        base = color_token(f"rgb({rgba.group(1)},{rgba.group(2)},{rgba.group(3)})")
+        target = color_map.get(base)
+        if target:
+            target_token = color_token(target)
+            if re.fullmatch(r"#[0-9a-f]{6}", target_token):
+                channels = [int(target_token[i:i + 2], 16) for i in (1, 3, 5)]
+                return f"rgba({channels[0]},{channels[1]},{channels[2]},{rgba.group(4)})"
+    if re.fullmatch(r"#[0-9a-f]{8}", token):
+        target = color_map.get(token[:7])
+        if target and re.fullmatch(r"#[0-9a-fA-F]{6}", target.strip()):
+            return target + token[7:]
+    return value
+
+
+CSS_COLOR_RE = re.compile(r"(?P<prefix>(?:^|[;{])\s*(?:fill|stroke)\s*:\s*)(?P<value>#[0-9a-fA-F]{3,8}|rgba?\([^)]*\)|[A-Za-z]+)(?P<suffix>\s*(?:!important)?\s*)(?=[;}])")
+
+
+def map_css_colors(css: str, color_map: Dict[str, str]) -> Tuple[str, int]:
+    changes = 0
+
+    def replace(match: re.Match[str]) -> str:
+        nonlocal changes
+        old = match.group("value")
+        new = mapped_color(old, color_map)
+        if new != old:
+            changes += 1
+        return match.group("prefix") + new + match.group("suffix")
+
+    return CSS_COLOR_RE.sub(replace, css), changes
+
+
 def apply_style(root: ET.Element, config: Dict[str, Any]) -> Dict[str, int]:
     changes = Counter()
     font = config.get("font_family")
     stroke_width = config.get("stroke_width")
-    color_map = {str(k).lower(): str(v) for k, v in (config.get("color_map") or {}).items()}
+    color_map = {color_token(str(k)): str(v) for k, v in (config.get("color_map") or {}).items()}
     for el in root.iter():
         tag = local(el.tag)
         if tag == "style":
-            # Do not rewrite arbitrary CSS: class semantics can encode scientific
-            # categories. Inline presentation rules below take precedence.
+            css, css_changes = map_css_colors("".join(el.itertext()), color_map)
+            if css_changes:
+                el.text = css
+                changes["css_color_declarations"] += css_changes
+            # Class names and selectors are immutable; only explicitly mapped
+            # fill/stroke values are replaced.
             continue
         declarations = parse_style(el.attrib.get("style", ""))
         if font and tag in {"text", "tspan", "textPath"}:
@@ -104,32 +156,66 @@ def apply_style(root: ET.Element, config: Dict[str, Any]) -> Dict[str, int]:
             el.attrib["font-family"] = str(font)
             declarations["font-family"] = str(font)
         if stroke_width not in {None, ""} and tag in {"path", "rect", "circle", "ellipse", "line", "polyline", "polygon"}:
-            if el.attrib.get("stroke") not in {None, "none"} or declarations.get("stroke") not in {None, "none"}:
+            if el.attrib.get("stroke", "").lower() != "none" and declarations.get("stroke", "").lower() != "none":
                 el.attrib["stroke-width"] = str(stroke_width)
                 declarations["stroke-width"] = str(stroke_width)
                 changes["stroke_width"] += 1
         for attr in ("fill", "stroke"):
             old = el.attrib.get(attr)
-            if old and old.lower() in color_map:
-                new = color_map[old.lower()]
-                el.attrib[attr] = new
-                changes["color_attributes"] += 1
+            if old:
+                new = mapped_color(old, color_map)
+                if new != old:
+                    el.attrib[attr] = new
+                    changes["color_attributes"] += 1
             old = declarations.get(attr)
-            if old and old.lower() in color_map:
-                declarations[attr] = color_map[old.lower()]
-                changes["color_declarations"] += 1
+            if old:
+                new = mapped_color(old, color_map)
+                if new != old:
+                    declarations[attr] = new
+                    changes["color_declarations"] += 1
         if declarations:
             el.attrib["style"] = serialize_style(declarations)
     return dict(changes)
+
+
+def remaining_mapped_colors(root: ET.Element, config: Dict[str, Any]) -> List[str]:
+    color_map = {color_token(str(k)): str(v) for k, v in (config.get("color_map") or {}).items()}
+    remaining: set[str] = set()
+    for el in root.iter():
+        for attr in ("fill", "stroke"):
+            value = el.attrib.get(attr)
+            if value and color_token(value) in color_map:
+                remaining.add(value)
+            value = parse_style(el.attrib.get("style", "")).get(attr)
+            if value and color_token(value) in color_map:
+                remaining.add(value)
+        if local(el.tag) == "style":
+            for match in CSS_COLOR_RE.finditer("".join(el.itertext())):
+                value = match.group("value")
+                if color_token(value) in color_map:
+                    remaining.add(value)
+    return sorted(remaining)
+
+
+def canvas_aspect(root: ET.Element) -> float | None:
+    view = root.attrib.get("viewBox", "").replace(",", " ").split()
+    try:
+        if len(view) == 4 and float(view[2]) > 0 and float(view[3]) > 0:
+            return float(view[2]) / float(view[3])
+        width = float(re.match(r"^[0-9.]+", root.attrib.get("width", "")).group(0))
+        height = float(re.match(r"^[0-9.]+", root.attrib.get("height", "")).group(0))
+        return width / height if width > 0 and height > 0 else None
+    except (ValueError, AttributeError):
+        return None
 
 
 def render_svg(svg: Path, png: Path, dpi: int = 160) -> Dict[str, Any]:
     errors = []
     try:
         import cairosvg
-        cairosvg.svg2png(url=str(svg), write_to=str(png), dpi=dpi)
+        cairosvg.svg2png(url=str(svg), write_to=str(png), dpi=dpi, scale=max(1.0, dpi / 96.0))
         if png.is_file() and png.stat().st_size:
-            return {"rendered": True, "renderer": "cairosvg", "dpi": dpi}
+            return {"rendered": True, "renderer": "cairosvg", "dpi": dpi, "font_fidelity": "Cairo/CSS font stack applied; visual inspection still required"}
     except Exception as exc:
         errors.append(f"cairosvg: {type(exc).__name__}: {exc}")
     try:
@@ -138,7 +224,7 @@ def render_svg(svg: Path, png: Path, dpi: int = 160) -> Dict[str, Any]:
         pix = doc[0].get_pixmap(matrix=pymupdf.Matrix(dpi / 72, dpi / 72), alpha=True)
         pix.save(png)
         doc.close()
-        return {"rendered": True, "renderer": "pymupdf-svg", "dpi": dpi}
+        return {"rendered": True, "renderer": "pymupdf-svg", "dpi": dpi, "font_fidelity": "unconfirmed: PyMuPDF may substitute fonts or interpret CSS differently; visual inspection required", "limitations": errors}
     except Exception as exc:
         errors.append(f"pymupdf: {type(exc).__name__}: {exc}")
     for command, args in (
@@ -184,6 +270,7 @@ def unify_files(svg_files: List[Path], input_dir: Path, work_dir: Path, out_dir:
         root = copy.deepcopy(original)
         changes = apply_style(root, style)
         after = semantic_signature(root)
+        remaining_colors = remaining_mapped_colors(root, style)
         audit = {
             "source": source.name,
             "text_preserved": before["texts"] == after["texts"],
@@ -191,9 +278,11 @@ def unify_files(svg_files: List[Path], input_dir: Path, work_dir: Path, out_dir:
             "node_count_before": before["node_count"], "node_count_after": after["node_count"],
             "canvas_orientation_preserved": before["canvas"] == after["canvas"],
             "before_sha256": digest(before), "after_sha256": digest(after),
+            "remaining_mapped_old_colors": remaining_colors,
+            "all_declared_color_mappings_applied": not remaining_colors,
             "changes": changes,
         }
-        audit["passed"] = all(audit[k] for k in ("text_preserved", "geometry_preserved", "canvas_orientation_preserved")) and before["node_count"] == after["node_count"]
+        audit["passed"] = all(audit[k] for k in ("text_preserved", "geometry_preserved", "canvas_orientation_preserved", "all_declared_color_mappings_applied")) and before["node_count"] == after["node_count"]
         name = source.name
         if name in used_names:
             name = f"{source.stem}_{index}.svg"
@@ -202,6 +291,17 @@ def unify_files(svg_files: List[Path], input_dir: Path, work_dir: Path, out_dir:
         ET.register_namespace("", SVG_NS)
         ET.ElementTree(root).write(target, encoding="utf-8", xml_declaration=True)
         render = render_svg(target, out_dir / f"{Path(name).stem}.png")
+        if render["rendered"]:
+            from PIL import Image
+            with Image.open(out_dir / f"{Path(name).stem}.png") as preview:
+                render["width_px"], render["height_px"] = preview.size
+                dpi_values = preview.info.get("dpi")
+                render["png_dpi"] = [float(v) for v in dpi_values] if dpi_values else None
+            expected_aspect = canvas_aspect(root)
+            actual_aspect = render["width_px"] / render["height_px"] if render["height_px"] else None
+            render["expected_aspect"] = expected_aspect
+            render["actual_aspect"] = actual_aspect
+            render["aspect_preserved"] = bool(expected_aspect and actual_aspect and abs(expected_aspect - actual_aspect) / expected_aspect < 0.002)
         records.append({"figure": name, "preview": f"{Path(name).stem}.png" if render["rendered"] else None, "source": str(source), "audit": audit, "render": render})
     assets = []
     for path in all_files:
@@ -212,4 +312,4 @@ def unify_files(svg_files: List[Path], input_dir: Path, work_dir: Path, out_dir:
         "assets": assets, "style_config": "style_config.json",
         "rules": ["Preserve scientific text, geometry, orientation and node counts.", "Reuse the same asset identifier for the same scientific object across stages.", "Apply only color_map substitutions confirmed by the case or reviewer."],
     }
-    return {"style": style, "asset_mapping": mapping, "figures": records, "all_structure_checks_pass": all(r["audit"]["passed"] for r in records), "all_previews_rendered": all(r["render"]["rendered"] for r in records)}
+    return {"style": style, "asset_mapping": mapping, "figures": records, "all_structure_checks_pass": all(r["audit"]["passed"] for r in records), "all_previews_rendered": all(r["render"]["rendered"] and r["render"].get("aspect_preserved") for r in records)}

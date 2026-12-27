@@ -7,10 +7,11 @@
   "scientific_text_preserved": true,
   "previews_rendered": true,
   "renderers": [
-    "pymupdf-svg",
-    "pymupdf-svg"
+    "cairosvg",
+    "cairosvg"
   ],
   "no_svg_negative_exit": 2,
   "no_svg_honestly_failed": true,
+  "css_scope_replay_and_tamper_checks": true,
   "passed": true
 }

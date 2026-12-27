@@ -34,7 +34,9 @@
     "figure_a.svg": "figure_a.svg",
     "figure_a.png": "figure_a.png",
     "figure_b.svg": "figure_b.svg",
-    "figure_b.png": "figure_b.png"
+    "figure_b.png": "figure_b.png",
+    "series_manifest.json": "series_manifest.json",
+    "reproduce_series.py": "reproduce_series.py"
   },
   "figure_files": [
     "figure_a.svg",

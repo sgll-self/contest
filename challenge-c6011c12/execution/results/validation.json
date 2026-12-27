@@ -2,5 +2,6 @@
   "valid": true,
   "errors": [],
   "case_id": "synthetic-series-demo",
-  "preview_visual_inspection_required": true
+  "preview_visual_inspection_required": true,
+  "independent_structure_and_hashes_checked": true
 }

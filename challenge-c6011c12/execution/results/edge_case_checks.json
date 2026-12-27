@@ -1,0 +1,14 @@
+{
+  "passed": true,
+  "checks": {
+    "build_and_validate": true,
+    "reference_not_modified_or_output": true,
+    "css_and_rgb_colors_mapped": true,
+    "geometry_group_id_connection_preserved": true,
+    "case_asset_mapping_preserved": true,
+    "preview_aspect_verified": true,
+    "generated_replacement_replay_identical": true,
+    "tampered_svg_rejected": true,
+    "missing_required_figure_fails": true
+  }
+}

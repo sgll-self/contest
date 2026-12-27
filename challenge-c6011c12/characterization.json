@@ -3,8 +3,11 @@
   "entry": "scripts/workflow.py",
   "editable_format": "SVG",
   "innovations": [
-    "explicit semantic-color substitution rather than occurrence-rank recoloring",
-    "before/after geometry, text, node-count and orientation hashes",
+    "explicit semantic-color substitution across attributes, inline CSS and style elements rather than occurrence-rank recoloring",
+    "independent text, group, geometry, ID, image, connection, node-count and orientation signatures",
+    "case-scoped target figures with reference-SVG isolation and required-figure failures",
+    "CairoSVG visual review plus explicit fallback-font fidelity limitations",
+    "hash-bound source/style/output manifest and executable replacement-aware replay",
     "reusable asset-to-figure and style configuration"
   ],
   "examples_are_synthetic": true

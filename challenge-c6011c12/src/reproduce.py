@@ -2,7 +2,10 @@
 from __future__ import annotations
 
 import json
+import hashlib
+import os
 import shutil
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -12,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from common_case import read_json, write_json, write_text  # noqa: E402
 from workflow import main as workflow  # noqa: E402
+from series_core import semantic_signature  # noqa: E402
 
 
 def main() -> int:
@@ -40,6 +44,52 @@ def main() -> int:
         write_json(negative_in / "case.json", {"case_id": "no-svg-negative", "synthetic_demo": True})
         negative_rc = workflow(["unify", "--input", str(negative_in), "--work", str(base / "nw"), "--out", str(base / "no")])
         negative_result = read_json(base / "no" / "result.json")
+
+        css_in, css_work, css_out = base / "css_input", base / "css_work", base / "css_output"
+        css_in.mkdir()
+        write_json(css_in / "case.json", {"case_id": "css-generated-replacement", "synthetic_demo": True, "figures": ["target.svg"], "assets": {"molecule": "asset-7", "stage": "baseline"}})
+        write_json(css_in / "style_config.json", {"font_family": "DejaVu Sans", "color_map": {"#0072B2": "#009E73", "rgb(34, 34, 34)": "#000000", "#fff": "#111111"}})
+        target_svg = '''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" width="320" height="180"><style>.stage{fill:#0072B2;stroke:rgb(34, 34, 34);} .note{fill:#fff;}</style><g id="panel" transform="translate(0 0)"><rect id="stage" class="stage" x="30" y="35" width="100" height="70"/><line id="relation" x1="130" y1="70" x2="186" y2="70" stroke="rgb(34, 34, 34)" marker-end="url(#arrow)"/><text id="label" class="note" x="80" y="75">Control</text></g></svg>'''
+        (css_in / "target.svg").write_text(target_svg, encoding="utf-8")
+        reference_text = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><text x="1" y="5">DO NOT EDIT</text></svg>'
+        (css_in / "reference.svg").write_text(reference_text, encoding="utf-8")
+        workflow(["prepare", "--input", str(css_in), "--work", str(css_work), "--out", str(css_out)])
+        generated = css_work / "generated"
+        generated.mkdir(parents=True)
+        (generated / "target.svg").write_text(target_svg, encoding="utf-8")
+        css_rc = workflow(["unify", "--input", str(css_in), "--work", str(css_work), "--out", str(css_out)])
+        css_validate = workflow(["validate", "--input", str(css_in), "--work", str(css_work), "--out", str(css_out)])
+        css_audit = read_json(css_out / "series_audit.json")
+        css_text = (css_out / "target.svg").read_text(encoding="utf-8")
+        css_mapping = read_json(css_out / "asset_mapping.json")
+        css_checks = {
+            "build_and_validate": css_rc == 0 and css_validate == 0,
+            "reference_not_modified_or_output": (css_in / "reference.svg").read_text(encoding="utf-8") == reference_text and not (css_out / "reference.svg").exists(),
+            "css_and_rgb_colors_mapped": "#009E73" in css_text and "#000000" in css_text and "#111111" in css_text,
+            "geometry_group_id_connection_preserved": semantic_signature(ET.fromstring(target_svg)) == semantic_signature(ET.parse(css_out / "target.svg").getroot()),
+            "case_asset_mapping_preserved": css_mapping.get("case_declared_mapping") == {"molecule": "asset-7", "stage": "baseline"},
+            "preview_aspect_verified": css_audit["all_previews_rendered"] and all(r["render"].get("aspect_preserved") for r in css_audit["figures"]),
+        }
+        replay_env = os.environ.copy()
+        replay_env["SKILL_ROOT"] = str(ROOT)
+        replay_dir = base / "replay_output"
+        replay = subprocess.run([sys.executable, str(css_out / "reproduce_series.py"), "--input", str(css_in), "--work", str(base / "replay_work"), "--out", str(replay_dir)], env=replay_env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=120)
+        replay_ok = replay.returncode == 0 and hashlib.sha256((replay_dir / "target.svg").read_bytes()).hexdigest() == hashlib.sha256((css_out / "target.svg").read_bytes()).hexdigest()
+        replay_ok = replay_ok and workflow(["validate", "--input", str(css_in), "--work", str(base / "replay_work"), "--out", str(replay_dir)]) == 0
+        tampered = base / "tampered"
+        shutil.copytree(css_out, tampered)
+        with (tampered / "target.svg").open("a", encoding="utf-8") as fh:
+            fh.write("<!--tampered-->")
+        tamper_rc = workflow(["validate", "--input", str(css_in), "--work", str(css_work), "--out", str(tampered)])
+        css_checks["generated_replacement_replay_identical"] = replay_ok
+        css_checks["tampered_svg_rejected"] = tamper_rc == 2 and any("hash mismatch" in error for error in read_json(tampered / "validation.json")["errors"])
+
+        missing_in = base / "missing_required_input"
+        missing_in.mkdir()
+        write_json(missing_in / "case.json", {"case_id": "missing-required", "synthetic_demo": True, "figures": ["target.svg", "missing.svg"]})
+        (missing_in / "target.svg").write_text(target_svg, encoding="utf-8")
+        missing_rc = workflow(["unify", "--input", str(missing_in), "--work", str(base / "missing_work"), "--out", str(base / "missing_output")])
+        css_checks["missing_required_figure_fails"] = missing_rc == 2 and read_json(base / "missing_output" / "result.json")["status"] == "failed"
         metrics = {
             "synthetic_demo": True, "figures_generated": len(audit["figures"]),
             "structure_pass": audit["all_structure_checks_pass"], "validation_exit": valid_rc,
@@ -49,15 +99,17 @@ def main() -> int:
             "renderers": [r["render"].get("renderer") for r in audit["figures"]],
             "no_svg_negative_exit": negative_rc,
             "no_svg_honestly_failed": negative_rc == 2 and negative_result["status"] == "failed",
+            "css_scope_replay_and_tamper_checks": all(css_checks.values()),
         }
-        metrics["passed"] = all(metrics[k] for k in ("structure_pass", "fonts_unified", "scientific_text_preserved", "previews_rendered", "no_svg_honestly_failed")) and valid_rc == 0
-        for name in ("result.json", "style_config.json", "asset_mapping.json", "validation.json"):
+        metrics["passed"] = all(metrics[k] for k in ("structure_pass", "fonts_unified", "scientific_text_preserved", "previews_rendered", "no_svg_honestly_failed", "css_scope_replay_and_tamper_checks")) and valid_rc == 0
+        for name in ("result.json", "style_config.json", "asset_mapping.json", "validation.json", "series_manifest.json", "reproduce_series.py"):
             shutil.copyfile(out / name, results / name)
         write_json(results / "series_audit.json", audit)
         write_json(results / "metrics.json", metrics)
-        write_json(results / "negative_controls.json", {"passed": metrics["no_svg_honestly_failed"], "missing_svg_exit": negative_rc})
+        write_json(results / "negative_controls.json", {"passed": metrics["no_svg_honestly_failed"] and css_checks["tampered_svg_rejected"] and css_checks["missing_required_figure_fails"], "missing_svg_exit": negative_rc, "missing_required_exit": missing_rc, "tampered_validate_exit": tamper_rc})
+        write_json(results / "edge_case_checks.json", {"passed": all(css_checks.values()), "checks": css_checks})
     write_text(ROOT / "execution" / "run.txt", "Two synthetic SVGs were actually rewritten, rendered when available, and checked for exact text/geometry preservation.\n")
-    print(json.dumps(metrics, ensure_ascii=False))
+    print(json.dumps({"metrics": metrics, "edge_case_checks": css_checks}, ensure_ascii=False))
     return 0 if metrics["passed"] else 1
 
 
