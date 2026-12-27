@@ -1,0 +1,25 @@
+{
+  "schema_version": "multistep-analysis-manifest-1.0",
+  "case_id": "synthetic-multistep-demo-001",
+  "target": "[workspace]",
+  "source_sha256": {
+    "[workspace]": "a30c8ba44f9c4fec5b607846509bc523b9ac52b5f52094e83289036c272f6ab0"
+  },
+  "resolved_arguments": {
+    "sources": [],
+    "group_col": null,
+    "value_col": null
+  },
+  "replay_arguments": [],
+  "python_version": "3.12.14",
+  "matplotlib_version": "3.11.2",
+  "artifact_sha256": {
+    "cleaned_data.csv": "30d454257eb55efb2847782f6c44b1174ed31eb077ed9b0c5463ff7ee3d6f096",
+    "stats_results.json": "6cd03f695a410d8839ecb3ef7e2b7b2296bb79ccd2b3549301849ce5fc1acfb9",
+    "figure.png": "3cab4a08f6b99700e438b8d72d7328c198db83d0998dc18f466d2901e5451307",
+    "figure.svg": "074d8735e52c6cc000e38fb2de758c56e9ef695a40a2f2bcf03dcd23bd1d99fa",
+    "figure.pdf": "b6562d1fe40f22b8c1dab97491a3d7210bedf9576ecfc681b3cac60da1bdc7bd",
+    "analysis_report.md": "1a4652be73d26f0c187b3121b77f8182f27d362529b9632a9006afa59d839355",
+    "pipeline_audit.json": "740205d5f9b357fd96a5628f3f47dec4188a06d53e624404beed4ab220195dff"
+  }
+}

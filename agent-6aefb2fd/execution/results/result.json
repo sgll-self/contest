@@ -30,6 +30,8 @@
     "figure.svg": "figure.svg",
     "figure.pdf": "figure.pdf",
     "analysis_report.md": "analysis_report.md",
-    "pipeline_audit.json": "pipeline_audit.json"
+    "pipeline_audit.json": "pipeline_audit.json",
+    "analysis_manifest.json": "analysis_manifest.json",
+    "reproduce_pipeline.py": "reproduce_pipeline.py"
   }
 }

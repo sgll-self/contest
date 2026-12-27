@@ -2,5 +2,12 @@
   "passed": true,
   "empty_status": "partial",
   "visualization_failure_delivers_partial_pipeline": true,
-  "determinism_equal_sha256": true
+  "determinism_equal_sha256": true,
+  "integration_edge_checks": {
+    "executable_replay_identical": true,
+    "tampered_cleaned_csv_rejected": true,
+    "unresolved_qc_propagates_to_partial": true,
+    "duplicate_missing_reconciled_in_pipeline": true,
+    "test_specific_effect_sizes": true
+  }
 }

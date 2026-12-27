@@ -141,10 +141,10 @@
           12
         ],
         "p_value": 2.70525538107e-12,
-        "interpretation": "One-way ANOVA compares group means under the estimated normality and homogeneous-variance conditions; eta squared is the unadjusted explained proportion.",
+        "interpretation": "One-way ANOVA compares group means under the estimated normality and homogeneous-variance conditions; eta squared is the unadjusted explained proportion and omega squared adjusts for the mean-square denominator.",
         "effect_sizes": {
           "eta_squared": 0.9882,
-          "epsilon_squared": 0.8646
+          "omega_squared": 0.9853
         },
         "sensitivity": {
           "one_way_anova": {

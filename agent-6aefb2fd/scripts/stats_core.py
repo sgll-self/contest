@@ -476,6 +476,7 @@ def multi_group_compare(groups: Dict[str, List[float]]) -> Dict[str, Any]:
     f_stat = ms_b / ms_w if ms_w > 0 else 0.0
     p_anova = f_p_value(f_stat, k - 1, n_tot - k) if ms_w > 0 else 1.0
     eta2 = ss_b / ss_t if ss_t > 0 else 0.0
+    omega2 = (ss_b - (k - 1) * ms_w) / (ss_t + ms_w) if ss_t + ms_w > 0 else 0.0
 
     # Kruskal-Wallis
     all_vals = [x for g in vals_list for x in g]
@@ -522,10 +523,16 @@ def multi_group_compare(groups: Dict[str, List[float]]) -> Dict[str, Any]:
         primary_statistic = welch["F"]
     primary_df = [k - 1, n_tot - k] if selected == "one_way_anova" else ([k - 1, welch["df2"]] if selected == "welch_anova" else k - 1)
     interpretation = {
-        "one_way_anova": "One-way ANOVA compares group means under the estimated normality and homogeneous-variance conditions; eta squared is the unadjusted explained proportion.",
+        "one_way_anova": "One-way ANOVA compares group means under the estimated normality and homogeneous-variance conditions; eta squared is the unadjusted explained proportion and omega squared adjusts for the mean-square denominator.",
         "welch_anova": "Welch ANOVA compares group means without assuming equal variances. Pairwise Welch tests use Holm/BH correction; ordinary eta squared is retained only as a sensitivity description.",
         "kruskal_wallis": "Kruskal-Wallis compares rank distributions; a significant result does not by itself establish a median shift unless distribution shapes are comparable.",
     }[selected]
+    if selected == "one_way_anova":
+        primary_effects = {"eta_squared": round(eta2, 4), "omega_squared": round(omega2, 4)}
+    elif selected == "welch_anova":
+        primary_effects = {"eta_squared_sensitivity": round(eta2, 4)}
+    else:
+        primary_effects = {"epsilon_squared": round(max(0.0, eps2), 4)}
     return {
         "analysis_type": "multi_group",
         "groups": names,
@@ -537,7 +544,7 @@ def multi_group_compare(groups: Dict[str, List[float]]) -> Dict[str, Any]:
         "df": primary_df,
         "p_value": round_p(p_main),
         "interpretation": interpretation,
-        "effect_sizes": {"eta_squared": round(eta2, 4), "epsilon_squared": round(max(0.0, eps2), 4)},
+        "effect_sizes": primary_effects,
         "sensitivity": {
             "one_way_anova": {"F": round(f_stat, 4), "df1": k - 1, "df2": n_tot - k, "p": round_p(p_anova)},
             "welch_anova": welch,

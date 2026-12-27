@@ -216,6 +216,7 @@ def clean_dataset(
     missing_counts: Dict[str, Counter] = {rename_map[c]: Counter() for c in cols}
     unit_conversions: List[Dict[str, Any]] = []
     change_records: List[Dict[str, Any]] = []
+    missing_cells: List[Dict[str, Any]] = []
     cleaned_rows: List[Dict[str, Any]] = []
     numeric_buckets: Dict[str, List[Tuple[int, float]]] = defaultdict(list)
 
@@ -240,6 +241,7 @@ def clean_dataset(
                     else:
                         row_out[c] = None
                         missing_counts[c][cls] += 1
+                        missing_cells.append({"row": idx + 1, "column": c, "classification": cls})
                         row_out["_qc_flags"].append(f"{c}:{cls}")
                         change_records.append({
                             "row": idx + 1, "column": c, "rule_id": f"classify_{cls}",
@@ -268,13 +270,21 @@ def clean_dataset(
                     row_out[c] = final_val
                     numeric_buckets[c].append((idx, final_val))
             elif ctype == "date" or (ctype == "auto" and re.match(r"^\d{4}[-/.]\d{1,2}[-/.]\d{1,2}", trimmed)):
-                iso, ok = normalize_date(trimmed)
-                if ok and iso != raw_val:
-                    change_records.append({
-                        "row": idx + 1, "column": c, "rule_id": "date_iso8601",
-                        "before": raw_val, "after": iso, "reason": "Normalized date format to ISO-8601.",
-                    })
-                row_out[c] = iso if ok else trimmed
+                if trimmed.lower() in MISSING_TOKENS:
+                    row_out[c] = None
+                    missing_counts[c]["missing_entry"] += 1
+                    missing_cells.append({"row": idx + 1, "column": c, "classification": "missing_entry"})
+                    row_out["_qc_flags"].append(f"{c}:missing_entry")
+                else:
+                    iso, ok = normalize_date(trimmed)
+                    if ok and iso != raw_val:
+                        change_records.append({
+                            "row": idx + 1, "column": c, "rule_id": "date_iso8601",
+                            "before": raw_val, "after": iso, "reason": "Normalized date format to ISO-8601.",
+                        })
+                    if not ok:
+                        row_out["_qc_flags"].append(f"{c}:invalid_date")
+                    row_out[c] = iso if ok else trimmed
             else:
                 if raw_val != trimmed:
                     change_records.append({
@@ -284,6 +294,7 @@ def clean_dataset(
                 row_out[c] = trimmed if trimmed.lower() not in MISSING_TOKENS else None
                 if row_out[c] is None:
                     missing_counts[c]["missing_entry"] += 1
+                    missing_cells.append({"row": idx + 1, "column": c, "classification": "missing_entry"})
         # When one row-level unit column describes all numeric fields and the
         # dictionary declares one target unit, normalize that metadata as well.
         # Otherwise 12.5 mg/L and 12500 ug/L remain falsely labelled as
@@ -309,7 +320,7 @@ def clean_dataset(
     outlier_flags: List[Dict[str, Any]] = []
     for c, items in numeric_buckets.items():
         if len(items) < 4:
-            spec = col_specs.get(c, {})
+            spec = col_specs.get(c) or next((col_specs.get(orig, {}) for orig, canonical in rename_map.items() if canonical == c), {})
             lo, hi = spec.get("min"), spec.get("max")
             for r_idx, v in items:
                 if (lo is not None and v < lo) or (hi is not None and v > hi):
@@ -320,7 +331,7 @@ def clean_dataset(
         q1 = vals[len(vals) // 4]
         q3 = vals[(3 * len(vals)) // 4]
         iqr = q3 - q1
-        spec = col_specs.get(c, {})
+        spec = col_specs.get(c) or next((col_specs.get(orig, {}) for orig, canonical in rename_map.items() if canonical == c), {})
         lo = spec.get("min")
         hi = spec.get("max")
         for r_idx, v in items:
@@ -358,7 +369,7 @@ def clean_dataset(
     duplicate_groups: List[Dict[str, Any]] = []
     dropped_indices: set[int] = set()
     for i, row in enumerate(cleaned_rows):
-        key = tuple(_canon_key(str(row.get(k) or "")) for k in dedup_key_cols)
+        key = tuple(_canon_key("" if row.get(k) is None else str(row.get(k))) for k in dedup_key_cols)
         # Incomplete keys cannot establish identity. Exact-row fallback still
         # permits removal when every declared field is present (including zero).
         key_complete = all(key) if pk_cols else any(key)
@@ -395,20 +406,49 @@ def clean_dataset(
                 seen_keys[key] = i
     final_rows = [r for i, r in enumerate(cleaned_rows) if i not in dropped_indices]
 
-    # Exact consistency audit between report counts and final_rows
+    # Exact consistency audit between report counts and final_rows. Reconcile
+    # every classified missing cell through row removal, not just row totals.
     post_missing = {c: sum(1 for r in final_rows if r.get(c) is None) for c in out_cols}
     report_missing_sum = {c: sum(missing_counts[c].values()) for c in out_cols}
-    consistent = len(final_rows) == len(rows) - len(dropped_indices)
+    retained_source_rows = {int(r["_source_row"]) for r in final_rows}
+    retained_missing: Dict[str, Counter] = {c: Counter() for c in out_cols}
+    removed_missing: Dict[str, Counter] = {c: Counter() for c in out_cols}
+    for cell in missing_cells:
+        target = retained_missing if int(cell["row"]) in retained_source_rows else removed_missing
+        target[cell["column"]][cell["classification"]] += 1
+    field_reconciliation: Dict[str, Any] = {}
+    for c in out_cols:
+        pre = report_missing_sum[c]
+        removed = sum(removed_missing[c].values())
+        retained = sum(retained_missing[c].values())
+        observed_nulls = post_missing[c]
+        field_reconciliation[c] = {
+            "pre_dedup_classified_nulls": pre, "removed_with_duplicate_rows": removed,
+            "retained_classified_nulls": retained, "observed_post_clean_nulls": observed_nulls,
+            "passed": pre - removed == retained == observed_nulls,
+        }
+    row_arithmetic_ok = len(final_rows) == len(rows) - len(dropped_indices)
+    consistent = row_arithmetic_ok and all(item["passed"] for item in field_reconciliation.values())
+
+    unresolved_issue_counts = Counter()
+    for row in final_rows:
+        for flag in row.get("_qc_flags", []):
+            if flag.endswith(":unmapped_unit") or flag.endswith(":invalid_date") or flag == "conflicting_primary_key_retained":
+                unresolved_issue_counts[flag] += 1
 
     return {
         "columns": out_cols,
         "column_rename_map": rename_map,
+        "unresolved_issue_counts": dict(unresolved_issue_counts),
         "rows_in": len(rows),
         "rows_out": len(final_rows),
         "duplicates_removed": len(dropped_indices),
         "cleaned_rows": final_rows,
         "missing_breakdown": {c: dict(missing_counts[c]) for c in out_cols if missing_counts[c]},
         "post_clean_nulls": post_missing,
+        "post_clean_missing_breakdown": {c: dict(retained_missing[c]) for c in out_cols if retained_missing[c]},
+        "removed_missing_breakdown": {c: dict(removed_missing[c]) for c in out_cols if removed_missing[c]},
+        "field_level_reconciliation": field_reconciliation,
         "pre_dedup_classified_nulls": report_missing_sum,
         "unit_conversions": unit_conversions,
         "outlier_flags": outlier_flags,
@@ -416,6 +456,8 @@ def clean_dataset(
         "change_records": change_records,
         "consistency_check": {
             "passed": consistent,
+            "row_arithmetic_passed": row_arithmetic_ok,
+            "field_level_missing_reconciliation_passed": all(item["passed"] for item in field_reconciliation.values()),
             "rows_in_minus_dedup_equals_rows_out": f"{len(rows)} - {len(dropped_indices)} == {len(final_rows)}",
         },
     }

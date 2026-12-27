@@ -9,7 +9,7 @@
     {
       "step": "2_clean",
       "status": "ok",
-      "summary": "17->16 rows, dedup=1"
+      "summary": "17->16 rows, dedup=1, unresolved={}"
     },
     {
       "step": "3_stats",
@@ -19,7 +19,7 @@
     {
       "step": "4_visualize",
       "status": "ok",
-      "summary": "box_jitter (15 obs)"
+      "summary": "box_jitter (15 obs), limitations=[]"
     }
   ],
   "clean": {
@@ -35,6 +35,7 @@
       "conversion_pct": "conversion_pct",
       "temp_c": "temp_c"
     },
+    "unresolved_issue_counts": {},
     "rows_in": 17,
     "rows_out": 16,
     "duplicates_removed": 1,
@@ -48,6 +49,42 @@
       "catalyst": 0,
       "conversion_pct": 1,
       "temp_c": 0
+    },
+    "post_clean_missing_breakdown": {
+      "conversion_pct": {
+        "invalid_sentinel": 1
+      }
+    },
+    "removed_missing_breakdown": {},
+    "field_level_reconciliation": {
+      "sample_id": {
+        "pre_dedup_classified_nulls": 0,
+        "removed_with_duplicate_rows": 0,
+        "retained_classified_nulls": 0,
+        "observed_post_clean_nulls": 0,
+        "passed": true
+      },
+      "catalyst": {
+        "pre_dedup_classified_nulls": 0,
+        "removed_with_duplicate_rows": 0,
+        "retained_classified_nulls": 0,
+        "observed_post_clean_nulls": 0,
+        "passed": true
+      },
+      "conversion_pct": {
+        "pre_dedup_classified_nulls": 1,
+        "removed_with_duplicate_rows": 0,
+        "retained_classified_nulls": 1,
+        "observed_post_clean_nulls": 1,
+        "passed": true
+      },
+      "temp_c": {
+        "pre_dedup_classified_nulls": 0,
+        "removed_with_duplicate_rows": 0,
+        "retained_classified_nulls": 0,
+        "observed_post_clean_nulls": 0,
+        "passed": true
+      }
     },
     "pre_dedup_classified_nulls": {
       "sample_id": 0,
@@ -227,6 +264,8 @@
     ],
     "consistency_check": {
       "passed": true,
+      "row_arithmetic_passed": true,
+      "field_level_missing_reconciliation_passed": true,
       "rows_in_minus_dedup_equals_rows_out": "17 - 1 == 16"
     }
   },
@@ -234,14 +273,16 @@
     "chart_type": "box_jitter",
     "plotted_observations": 15,
     "colorblind_safe_palette": "Okabe-Ito + redundant marker/linestyle",
-    "error_bar_definition": "Box=IQR with median line; black diamond/whisker=mean ± 95% CI (normal approx); points=individual observations",
+    "error_bar_definition": "Box=IQR with median line; black diamond/whisker=mean ± Student-t 95% CI (n-1 df; CI undefined for n=1); points=individual observations",
     "zero_baseline_enforced": false,
     "plotted_stats": {
       "CatA": {
         "n": 5,
         "median": 73.2,
         "mean": 73.3,
-        "ci95_half": 1.1259,
+        "ci95_half": 1.5949,
+        "ci95_df": 4,
+        "ci95_method": "Student t quantile (SciPy)",
         "min": 71.8,
         "max": 75.0
       },
@@ -249,7 +290,9 @@
         "n": 4,
         "median": 84.75,
         "mean": 84.875,
-        "ci95_half": 0.9136,
+        "ci95_half": 1.4835,
+        "ci95_df": 3,
+        "ci95_method": "Student t quantile (SciPy)",
         "min": 83.9,
         "max": 86.1
       },
@@ -257,7 +300,9 @@
         "n": 6,
         "median": 63.75,
         "mean": 63.7667,
-        "ci95_half": 0.6802,
+        "ci95_half": 0.8921,
+        "ci95_df": 5,
+        "ci95_method": "Student t quantile (SciPy)",
         "min": 62.8,
         "max": 65.1
       }
@@ -267,10 +312,34 @@
       "svg": "figure.svg",
       "pdf": "figure.pdf"
     },
+    "consistency_checks": {
+      "group_point_counts": true,
+      "student_t_ci_metadata": true
+    },
+    "export_checks": {
+      "png_300_dpi": true,
+      "svg_vector_content": true,
+      "pdf_header": true
+    },
+    "export_metadata": {
+      "png": {
+        "width_px": 2010,
+        "height_px": 1290,
+        "dpi": [
+          299.9994,
+          299.9994
+        ]
+      }
+    },
+    "limitations": [],
     "data_visual_consistency_passed": true
   },
   "cross_step_consistency": {
     "clean_rows_match_stats_rows": true,
+    "field_level_cleaning_reconciliation": true,
+    "no_unresolved_cleaning_issues": true,
+    "viz_data_visual_consistency": true,
+    "viz_no_unresolved_limitations": true,
     "report_contains_rows_out": true,
     "report_contains_plotted_obs": true,
     "all_steps_ok": true,

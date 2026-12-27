@@ -3,10 +3,14 @@ from __future__ import annotations
 
 import argparse
 import csv
+import importlib.metadata
 import json
+import platform
 import sys
 from pathlib import Path
 from typing import Any, Dict, List
+
+from PIL import Image
 
 SCRIPTS_DIR = Path(__file__).resolve().parent
 if str(SCRIPTS_DIR) not in sys.path:
@@ -68,7 +72,8 @@ def _backfill_report(case_id: Any, step_log: List[Dict[str, Any]], clean_sum: Di
         "## 1. Ingestion & Cleaning Summary",
         "",
         f"- Rows ingested: **{clean_sum['rows_in']}** | Duplicates removed: **{clean_sum['duplicates_removed']}** | Rows retained: **{clean_sum['rows_out']}**",
-        f"- Consistency check (`rows_in - dedup == rows_out`): **{clean_sum['consistency_check']['passed']}**",
+        f"- Row and every-field missing reconciliation: **{clean_sum['consistency_check']['passed']}** (row arithmetic={clean_sum['consistency_check'].get('row_arithmetic_passed')}; field reconciliation={clean_sum['consistency_check'].get('field_level_missing_reconciliation_passed')})",
+        f"- Unresolved QC issues: `{json.dumps(clean_sum.get('unresolved_issue_counts', {}), ensure_ascii=False)}`",
         "",
         "## 2. Statistical Results (Cleaned Data Only)",
         "",
@@ -79,7 +84,7 @@ def _backfill_report(case_id: Any, step_log: List[Dict[str, Any]], clean_sum: Di
         if d.get("n", 0) > 0:
             lines.append(f"| {col} | {d['n']} | {d['mean']} | {d['sd']} | {d['median']} | {d['iqr']} |")
     for col, cmp in stats_sum["group_comparisons"].items():
-        lines.append(f"\n- Group comparison on `{col}`: `{cmp.get('selected_test')}` p = **{cmp.get('p_value')}**, effect = `{json.dumps(cmp.get('effect_sizes', {}), ensure_ascii=False)}`")
+        lines.append(f"\n- Group comparison on `{col}`: `{cmp.get('selected_test')}` statistic={cmp.get('statistic')}, df={cmp.get('df')}, raw p={cmp.get('p_value')}, Holm={cmp.get('across_outcomes_p_holm')}, BH={cmp.get('across_outcomes_p_fdr_bh')}, effect/CI=`{json.dumps(cmp.get('effect_sizes', {}), ensure_ascii=False)}`")
 
     lines += [
         "",
@@ -87,6 +92,8 @@ def _backfill_report(case_id: Any, step_log: List[Dict[str, Any]], clean_sum: Di
         "",
         f"- Chart type: `{viz_audit['chart_type']}` | Plotted observations: **{viz_audit['plotted_observations']}**",
         f"- Palette: {viz_audit['colorblind_safe_palette']} | Error bar rule: {viz_audit['error_bar_definition']}",
+        f"- Mapping/export checks: `{json.dumps(viz_audit.get('consistency_checks', {}), ensure_ascii=False)}` / `{json.dumps(viz_audit.get('export_checks', {}), ensure_ascii=False)}`",
+        f"- Visualization limitations: {viz_audit.get('limitations') or 'none recorded by mechanical checks'}",
         "",
     ]
     return "\n".join(lines)
@@ -143,7 +150,8 @@ def run_pipeline(input_dir: Path, work_dir: Path, out_dir: Path, sources: List[s
     _write_clean_csv(cleaned_csv, clean_sum["columns"], clean_sum["cleaned_rows"])
     clean_meta = {k: v for k, v in clean_sum.items() if k != "cleaned_rows"}
     write_json(steps_dir / "step_2_clean.json", clean_meta)
-    step_log.append({"step": "2_clean", "status": "ok", "summary": f"{clean_sum['rows_in']}->{clean_sum['rows_out']} rows, dedup={clean_sum['duplicates_removed']}"})
+    clean_step_ok = clean_sum["consistency_check"]["passed"] and not clean_sum.get("unresolved_issue_counts")
+    step_log.append({"step": "2_clean", "status": "ok" if clean_step_ok else "partial", "summary": f"{clean_sum['rows_in']}->{clean_sum['rows_out']} rows, dedup={clean_sum['duplicates_removed']}, unresolved={clean_sum.get('unresolved_issue_counts', {})}"})
 
     clean_str_rows = _to_str_rows(clean_sum["columns"], clean_sum["cleaned_rows"])
     gcol = group_col or case.get("group_col") or case.get("group_column")
@@ -167,7 +175,10 @@ def run_pipeline(input_dir: Path, work_dir: Path, out_dir: Path, sources: List[s
         units = case.get("units") if isinstance(case.get("units"), dict) else {}
         viz_audit = render_chart(clean_sum["columns"], clean_str_rows, viz_spec, out_dir, units=units, title=str(case.get("title") or result["case_id"]))
         write_json(steps_dir / "step_4_viz.json", {"spec": viz_spec, "audit": viz_audit})
-        step_log.append({"step": "4_visualize", "status": "ok", "summary": f"{viz_spec['chart_type']} ({viz_audit['plotted_observations']} obs)"})
+        viz_step_ok = viz_audit["data_visual_consistency_passed"] and not viz_audit.get("limitations")
+        if viz_audit.get("limitations"):
+            stage_errors.extend(f"Visualization limitation: {item}" for item in viz_audit["limitations"])
+        step_log.append({"step": "4_visualize", "status": "ok" if viz_step_ok else "partial", "summary": f"{viz_spec['chart_type']} ({viz_audit['plotted_observations']} obs), limitations={viz_audit.get('limitations', [])}"})
     except Exception as exc:
         viz_audit = {"chart_type": "not_generated", "plotted_observations": 0, "colorblind_safe_palette": "not_generated", "error_bar_definition": "not_generated", "plotted_stats": {}, "exports": {}, "data_visual_consistency_passed": False, "error": f"{type(exc).__name__}: {exc}"}
         stage_errors.append(f"Visualization failed: {type(exc).__name__}: {exc}")
@@ -181,6 +192,10 @@ def run_pipeline(input_dir: Path, work_dir: Path, out_dir: Path, sources: List[s
 
     cross_check = {
         "clean_rows_match_stats_rows": clean_sum["rows_out"] == stats_sum["rows"],
+        "field_level_cleaning_reconciliation": clean_sum["consistency_check"].get("field_level_missing_reconciliation_passed", False),
+        "no_unresolved_cleaning_issues": not clean_sum.get("unresolved_issue_counts"),
+        "viz_data_visual_consistency": viz_audit.get("data_visual_consistency_passed", False),
+        "viz_no_unresolved_limitations": not viz_audit.get("limitations"),
         "report_contains_rows_out": str(clean_sum["rows_out"]) in report_text,
         "report_contains_plotted_obs": str(viz_audit["plotted_observations"]) in report_text,
         "all_steps_ok": all(s["status"] == "ok" for s in step_log),
@@ -198,6 +213,51 @@ def run_pipeline(input_dir: Path, work_dir: Path, out_dir: Path, sources: List[s
         "analysis_report.md": report_md,
         "pipeline_audit.json": audit_json,
     }
+    manifest_path = out_dir / "analysis_manifest.json"
+    replay_tail = ["run"]
+    for source in sources:
+        replay_tail += ["--source", source]
+    if group_col:
+        replay_tail += ["--group-col", group_col]
+    if value_col:
+        replay_tail += ["--value-col", value_col]
+    try:
+        matplotlib_version = importlib.metadata.version("matplotlib")
+    except importlib.metadata.PackageNotFoundError:
+        matplotlib_version = None
+    manifest = {
+        "schema_version": "multistep-analysis-manifest-1.0", "case_id": result["case_id"],
+        "target": str(target), "source_sha256": {str(path): sha256_file(path) for path in files},
+        "resolved_arguments": {"sources": sources, "group_col": group_col, "value_col": value_col},
+        "replay_arguments": replay_tail[1:], "python_version": platform.python_version(), "matplotlib_version": matplotlib_version,
+        "artifact_sha256": {name: sha256_file(path) for name, path in artifacts.items() if path.is_file()},
+    }
+    write_json(manifest_path, manifest)
+    replay_path = out_dir / "reproduce_pipeline.py"
+    replay_text = '''"""Replay the complete ingest-clean-statistics-figure-report pipeline."""
+import argparse
+import json
+import os
+from pathlib import Path
+import runpy
+import sys
+
+TAIL = json.loads(r''' + repr(json.dumps(replay_tail[1:], ensure_ascii=False)) + ''')
+parser = argparse.ArgumentParser()
+parser.add_argument("--input", default="/input")
+parser.add_argument("--work", default="/app/work")
+parser.add_argument("--out", default="/app/output")
+args = parser.parse_args()
+roots = [Path(os.environ["SKILL_ROOT"]) if os.environ.get("SKILL_ROOT") else None, Path("/skills/weekly-skill"), Path(__file__).resolve().parents[2]]
+entry = next((root / "scripts" / "workflow.py" for root in roots if root is not None and (root / "scripts" / "workflow.py").is_file()), None)
+if entry is None:
+    raise SystemExit("Set SKILL_ROOT to the installed weekly-skill directory.")
+sys.argv = [str(entry), "run", "--input", args.input, "--work", args.work, "--out", args.out] + TAIL
+runpy.run_path(str(entry), run_name="__main__")
+'''
+    write_text(replay_path, replay_text)
+    artifacts["analysis_manifest.json"] = manifest_path
+    artifacts["reproduce_pipeline.py"] = replay_path
     mirror_contract_outputs(result, case, out_dir, artifacts)
     result["status"] = "success" if cross_check["passed"] else "partial"
     result["sources"] = [{"path": str(p), "sha256": sha256_file(p)} for p in files]
@@ -218,7 +278,63 @@ def run_validate(input_dir: Path, out_dir: Path) -> int:
         errors.append("case_id mismatch")
     if not audit.get("cross_step_consistency", {}).get("passed"):
         errors.append("cross_step_consistency failed")
-    validation = {"valid": not errors, "errors": errors, "case_id": result.get("case_id")}
+    cleaned_path = out_dir / "cleaned_data.csv"
+    if not cleaned_path.is_file():
+        errors.append("cleaned_data.csv missing")
+    else:
+        with cleaned_path.open("r", encoding="utf-8-sig", newline="") as fh:
+            cleaned_rows = list(csv.DictReader(fh))
+        if len(cleaned_rows) != audit.get("clean", {}).get("rows_out"):
+            errors.append("independent cleaned CSV row count mismatch")
+        for col, expected_nulls in audit.get("clean", {}).get("post_clean_nulls", {}).items():
+            observed = sum(1 for row in cleaned_rows if row.get(col, "").strip() == "")
+            if observed != expected_nulls:
+                errors.append(f"independent post-clean null mismatch: {col}: {observed} != {expected_nulls}")
+    stats_path = out_dir / "stats_results.json"
+    if not stats_path.is_file() or read_json(stats_path).get("analysis", {}).get("rows") != audit.get("clean", {}).get("rows_out"):
+        errors.append("statistics row count does not match cleaned data")
+    viz = audit.get("viz", {})
+    if not viz.get("data_visual_consistency_passed") or (viz.get("consistency_checks") and not all(viz["consistency_checks"].values())):
+        errors.append("data-visual mapping checks failed")
+    if viz.get("export_checks") and not all(viz["export_checks"].values()):
+        errors.append("figure export checks failed")
+    png_path = out_dir / "figure.png"
+    if not png_path.is_file():
+        errors.append("figure.png missing")
+    else:
+        with Image.open(png_path) as image:
+            dpi = image.info.get("dpi", (0.0, 0.0))
+            if min(dpi) < 299.0 or image.width < 300 or image.height < 300:
+                errors.append("figure PNG lacks native 300-DPI publication pixels")
+    pdf_path = out_dir / "figure.pdf"
+    if not pdf_path.is_file() or pdf_path.read_bytes()[:4] != b"%PDF":
+        errors.append("figure.pdf missing or invalid")
+    report_path = out_dir / "analysis_report.md"
+    if not report_path.is_file():
+        errors.append("analysis_report.md missing")
+    else:
+        report = report_path.read_text(encoding="utf-8")
+        if str(audit.get("clean", {}).get("rows_out")) not in report or str(viz.get("plotted_observations")) not in report:
+            errors.append("report does not contain verified row/plotted counts")
+    manifest_path = out_dir / "analysis_manifest.json"
+    if not manifest_path.is_file():
+        errors.append("analysis_manifest.json missing")
+    else:
+        manifest = read_json(manifest_path)
+        for name, expected_hash in manifest.get("artifact_sha256", {}).items():
+            artifact = out_dir / name
+            if Path(name).name != name:
+                errors.append(f"unsafe manifest artifact path: {name}")
+            elif not artifact.is_file() or sha256_file(artifact) != expected_hash:
+                errors.append(f"pipeline artifact hash mismatch: {name}")
+        for source, expected_hash in manifest.get("source_sha256", {}).items():
+            source_path = Path(source)
+            if not source_path.is_file() or sha256_file(source_path) != expected_hash:
+                errors.append(f"source hash mismatch or unavailable: {source}")
+    replay_path = out_dir / "reproduce_pipeline.py"
+    if not replay_path.is_file() or "runpy.run_path" not in replay_path.read_text(encoding="utf-8"):
+        errors.append("executable pipeline replay missing")
+    validation = {"valid": not errors, "errors": errors, "case_id": result.get("case_id"), "independent_csv_export_hash_checks": True}
     write_json(out_dir / "validation.json", validation)
     print(json.dumps(validation, ensure_ascii=False))
     return 0 if not errors else 2

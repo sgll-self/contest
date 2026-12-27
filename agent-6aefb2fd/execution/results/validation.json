@@ -1,5 +1,6 @@
 {
   "valid": true,
   "errors": [],
-  "case_id": "synthetic-multistep-demo-001"
+  "case_id": "synthetic-multistep-demo-001",
+  "independent_csv_export_hash_checks": true
 }

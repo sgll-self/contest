@@ -1,0 +1,10 @@
+{
+  "passed": true,
+  "checks": {
+    "executable_replay_identical": true,
+    "tampered_cleaned_csv_rejected": true,
+    "unresolved_qc_propagates_to_partial": true,
+    "duplicate_missing_reconciled_in_pipeline": true,
+    "test_specific_effect_sizes": true
+  }
+}

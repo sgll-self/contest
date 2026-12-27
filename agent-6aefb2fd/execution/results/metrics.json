@@ -7,5 +7,6 @@
   "exports_valid": true,
   "determinism_passed": true,
   "negative_controls_passed": true,
-  "statistical_reference_checks_passed": true
+  "statistical_reference_checks_passed": true,
+  "integration_edge_checks_passed": true
 }
