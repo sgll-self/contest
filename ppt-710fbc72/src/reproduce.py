@@ -12,6 +12,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import pymupdf
+from PIL import Image
 from pptx import Presentation
 from pptx.util import Inches
 
@@ -19,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from common_case import read_json, write_json, write_text  # noqa: E402
 from workflow import main as workflow  # noqa: E402
-from deck_core import audit_rendered_presentation, slide_texts  # noqa: E402
+from deck_core import audit_rendered_presentation, requested_slide_count, resolve_asset, slide_texts  # noqa: E402
 
 
 def make_source(path: Path) -> None:
@@ -64,6 +65,13 @@ def main() -> int:
         if workflow(["build", "--input", str(inp), "--work", str(work), "--out", str(out)]) != 0:
             return 1
         valid_rc = workflow(["validate", "--input", str(inp), "--work", str(work), "--out", str(out)])
+        first_presentation_hash = hashlib.sha256((out / "presentation.pptx").read_bytes()).hexdigest()
+        if workflow(["build", "--input", str(inp), "--work", str(work), "--out", str(out)]) != 0:
+            return 1
+        second_valid_rc = workflow(["validate", "--input", str(inp), "--work", str(work), "--out", str(out)])
+        version = read_json(out / "version_record.json")
+        rollback_file = out / str(version.get("rollback_artifact") or "missing")
+        rollback_ok = version.get("previous_presentation_sha256") == first_presentation_hash and version.get("presentation_sha256") == hashlib.sha256((out / "presentation.pptx").read_bytes()).hexdigest() and rollback_file.is_file()
         prs = Presentation(out / "presentation.pptx")
         layout = read_json(out / "layout_audit.json")
         evidence = read_json(out / "evidence_map.json")["evidence"]
@@ -89,6 +97,11 @@ def main() -> int:
         paper_priority_ok = bool(paper_plan.get("starting_deck_sha256")) and any(e.get("source") == "paper.pdf" for slide in paper_plan["slides"] for e in slide.get("evidence", []))
         paper_case.pop("paper")
         write_json(inp / "case.json", paper_case)
+        paper_index = read_json(paper_work / "source_index.json")
+        clipped_pdf_asset = resolve_asset({"path": "paper.pdf", "page": 1, "bbox_normalized": [0, 0, 1, 0.5]}, inp, paper_work, paper_index)
+        with Image.open(clipped_pdf_asset) as clipped_image:
+            pdf_clip_ok = clipped_image.format == "PNG" and clipped_image.width > 100 and 1.50 < clipped_image.width / clipped_image.height < 1.60
+        boolean_exact_ok = requested_slide_count({"exact_slide_count": True, "slide_count": 6}) == (6, True)
 
         # Synthetic unit controls for the PDF comparison function only. These
         # are not represented as real LibreOffice/PowerPoint rendering.
@@ -113,6 +126,26 @@ def main() -> int:
         if not render_audit_controls:
             print(json.dumps({"render_audit_positive": render_audit_ok["page_audits"], "render_audit_negative_pages": render_audit_bad["pages"]}, ensure_ascii=False))
 
+        count_work, count_out = base / "count_work", base / "count_output"
+        workflow(["prepare", "--input", str(inp), "--work", str(count_work), "--out", str(count_out)])
+        count_plan = read_json(examples / "slide_plan.json")
+        count_plan["slide_count"] = 2
+        write_json(count_work / "slide_plan.json", count_plan)
+        count_build = workflow(["build", "--input", str(inp), "--work", str(count_work), "--out", str(count_out)])
+        count_validate = workflow(["validate", "--input", str(inp), "--work", str(count_work), "--out", str(count_out)])
+        count_layout = read_json(count_out / "layout_audit.json")
+        count_negative_ok = count_build == 0 and count_validate == 2 and count_layout.get("slide_count_contract_met") is False
+
+        evidence_work, evidence_out = base / "missing_evidence_work", base / "missing_evidence_output"
+        workflow(["prepare", "--input", str(inp), "--work", str(evidence_work), "--out", str(evidence_out)])
+        missing_evidence_plan = read_json(examples / "slide_plan.json")
+        missing_evidence_plan["slides"][1]["evidence"] = []
+        write_json(evidence_work / "slide_plan.json", missing_evidence_plan)
+        missing_evidence_build = workflow(["build", "--input", str(inp), "--work", str(evidence_work), "--out", str(evidence_out)])
+        missing_evidence_validate = workflow(["validate", "--input", str(inp), "--work", str(evidence_work), "--out", str(evidence_out)])
+        missing_evidence_layout = read_json(evidence_out / "layout_audit.json")
+        missing_evidence_ok = missing_evidence_build == 0 and missing_evidence_validate == 2 and missing_evidence_layout.get("all_slides_have_verified_evidence") is False
+
         # An explicitly named but absent template must fail, never fall back.
         bad_work, bad_out = base / "bad_work", base / "bad_output"
         workflow(["prepare", "--input", str(inp), "--work", str(bad_work), "--out", str(bad_out)])
@@ -133,6 +166,11 @@ def main() -> int:
             "slide_numbers_present": layout.get("all_slide_numbers_present") is True,
             "placeholder_relationships_recorded": all("title_placeholder_inherited" in s and "body_placeholder_inherited" in s and "layout_matches_request" in s for s in layout["slides"]),
             "paper_mainline_prioritized": paper_priority_ok,
+            "pdf_path_page_clip_rendered": pdf_clip_ok,
+            "boolean_exact_flag_not_a_count": boolean_exact_ok,
+            "rollback_version_verified": rollback_ok,
+            "wrong_slide_count_rejected": count_negative_ok,
+            "missing_slide_evidence_rejected": missing_evidence_ok,
             "render_audit_synthetic_controls": render_audit_controls,
             "render_audit_positive_min_coverage": render_audit_ok["minimum_rendered_text_coverage"],
             "render_audit_positive_all_text": render_audit_ok["all_rendered_text_present"],
@@ -142,11 +180,11 @@ def main() -> int:
             "honest_rendering_status": result["status"] == "success" if render.get("rendered") else result["status"] == "partial",
             "missing_template_rejected": negative_ok, "validation_exit": valid_rc,
         }
-        metrics["passed"] = all(metrics[k] for k in ("three_adapted_slides", "exact_target_template_hash", "every_slide_target_master", "wide_template_dimensions", "all_text_fit", "figure_aspect_preserved", "layout_regions_disjoint", "slide_numbers_present", "placeholder_relationships_recorded", "paper_mainline_prioritized", "render_audit_synthetic_controls", "all_page_evidence_verified", "whole_deck_diff", "honest_rendering_status", "missing_template_rejected")) and valid_rc == 0
-        for name in ("result.json", "slide_diff.json", "evidence_map.json", "layout_audit.json", "render_report.json", "validation.json"):
+        metrics["passed"] = all(metrics[k] for k in ("three_adapted_slides", "exact_target_template_hash", "every_slide_target_master", "wide_template_dimensions", "all_text_fit", "figure_aspect_preserved", "layout_regions_disjoint", "slide_numbers_present", "placeholder_relationships_recorded", "paper_mainline_prioritized", "pdf_path_page_clip_rendered", "boolean_exact_flag_not_a_count", "rollback_version_verified", "wrong_slide_count_rejected", "missing_slide_evidence_rejected", "render_audit_synthetic_controls", "all_page_evidence_verified", "whole_deck_diff", "honest_rendering_status", "missing_template_rejected")) and valid_rc == 0 and second_valid_rc == 0
+        for name in ("result.json", "slide_diff.json", "evidence_map.json", "layout_audit.json", "render_report.json", "validation.json", "version_record.json"):
             shutil.copyfile(out / name, results / name)
         write_json(results / "metrics.json", metrics)
-        write_json(results / "negative_controls.json", {"passed": negative_ok, "missing_template_build_exit": bad_build})
+        write_json(results / "negative_controls.json", {"passed": negative_ok and count_negative_ok and missing_evidence_ok, "missing_template_build_exit": bad_build, "wrong_slide_count_validate_exit": count_validate, "missing_slide_evidence_validate_exit": missing_evidence_validate})
     write_text(ROOT / "execution" / "run.txt", "Three source slides rebuilt on the target master; template hash, placeholders, page numbers, disjoint figure regions, evidence and whole-deck diff checked. Paper-priority and synthetic render-audit positive/negative controls included; no real Office renderer available locally.\n")
     print(json.dumps(metrics, ensure_ascii=False))
     return 0 if metrics["passed"] else 1

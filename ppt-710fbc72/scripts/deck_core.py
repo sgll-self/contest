@@ -129,14 +129,45 @@ def source_sentence_pages(source: Dict[str, Any]) -> Iterable[Tuple[int, str]]:
 def requested_slide_count(case: Dict[str, Any], default: int = 8) -> Tuple[int, bool]:
     for key, _, value in walk_case(case):
         normalized = key.lower().replace("-", "_")
-        if normalized in {"slide_count", "num_slides", "n_slides", "exact_slide_count", "max_slides", "slide_limit"}:
+        if normalized in {"slide_count", "num_slides", "n_slides", "exact_slide_count", "required_slide_count", "number_of_slides", "max_slides", "slide_limit"}:
+            if isinstance(value, bool):
+                continue
             try:
                 count = int(value)
                 if 1 <= count <= 50:
-                    return count, normalized in {"slide_count", "num_slides", "n_slides", "exact_slide_count"}
+                    return count, normalized in {"slide_count", "num_slides", "n_slides", "exact_slide_count", "required_slide_count", "number_of_slides"}
             except (TypeError, ValueError):
                 pass
     return default, False
+
+
+def audit_slide_count(case: Dict[str, Any], plan: Dict[str, Any], actual: int) -> Dict[str, Any]:
+    requirements: Dict[str, Any] = {}
+    errors: List[str] = []
+    planned = plan.get("slide_count")
+    if planned is not None:
+        requirements["plan_slide_count"] = planned
+        try:
+            if int(planned) != actual:
+                errors.append(f"plan declares {planned} slides but PPTX contains {actual}")
+        except (TypeError, ValueError):
+            errors.append("plan slide_count is not an integer")
+    for key, _, value in walk_case(case):
+        normalized = key.lower().replace("-", "_")
+        if normalized not in {"slide_count", "num_slides", "n_slides", "exact_slide_count", "required_slide_count", "number_of_slides", "max_slides", "slide_limit"} or isinstance(value, bool):
+            continue
+        try:
+            required = int(value)
+        except (TypeError, ValueError):
+            continue
+        requirements[normalized] = required
+        if normalized in {"max_slides", "slide_limit"}:
+            if actual > required:
+                errors.append(f"PPTX contains {actual} slides, exceeding {normalized}={required}")
+        elif actual != required:
+            errors.append(f"PPTX contains {actual} slides, required exactly {required}")
+        break
+    return {"required": requirements, "measured": actual, "pass": not errors, "errors": errors}
 
 
 def fallback_paper_plan(case: Dict[str, Any], source: Dict[str, Any] | None, source_path: Path | None, mode: str) -> Dict[str, Any]:
@@ -163,7 +194,11 @@ def fallback_paper_plan(case: Dict[str, Any], source: Dict[str, Any] | None, sou
         image = None
         if source and role == "result":
             page_obj = next((p for p in source["pages"] if p["page"] == evidence_page), None)
-            valid_images = [im for im in (page_obj or {}).get("images", []) if im.get("path")]
+            valid_images = [
+                im for im in (page_obj or {}).get("images", [])
+                if im.get("path") and im.get("bbox_points") and int(im.get("width") or 0) >= 128 and int(im.get("height") or 0) >= 128
+                and (float(im["bbox_points"][2]) - float(im["bbox_points"][0])) * (float(im["bbox_points"][3]) - float(im["bbox_points"][1])) >= 0.05 * float((page_obj or {}).get("width", 1)) * float((page_obj or {}).get("height", 1))
+            ]
             if valid_images:
                 image = {"path": valid_images[0]["path"], "caption": f"Source image from {source_name}, page {evidence_page}; verify its figure number and caption."}
         slides.append({
@@ -313,14 +348,19 @@ def resolve_asset(reference: Any, input_dir: Path, work_dir: Path, source_index:
     if not isinstance(reference, dict):
         return None
     raw = reference.get("path") or reference.get("asset") or reference.get("file")
-    if raw:
-        path = Path(str(raw))
-        candidates = [path] if path.is_absolute() else [input_dir / path, work_dir / path, work_dir / "assets" / path]
-        for candidate in candidates:
-            if candidate.is_file():
-                return candidate
     page_number = reference.get("source_page") or reference.get("page")
     source_name = reference.get("source") or reference.get("pdf")
+    if raw:
+        path = Path(str(raw))
+        if path.suffix.lower() == ".pdf":
+            if not page_number:
+                raise ValueError("A PDF figure reference requires source_page/page; the PDF itself is not an image")
+            source_name = source_name or str(path)
+        else:
+            candidates = [path] if path.is_absolute() else [input_dir / path, work_dir / path, work_dir / "assets" / path]
+            for candidate in candidates:
+                if candidate.is_file():
+                    return candidate
     source_entry = None
     source_path = None
     for path_text, entry in source_index.get("sources", {}).items():
@@ -336,6 +376,8 @@ def resolve_asset(reference: Any, input_dir: Path, work_dir: Path, source_index:
             clip = reference.get("clip") or reference.get("bbox_normalized")
             if clip and len(clip) == 4:
                 x0, y0, x1, y1 = [float(v) for v in clip]
+                if not (0 <= x0 < x1 <= 1 and 0 <= y0 < y1 <= 1):
+                    raise ValueError("bbox_normalized/clip must satisfy 0 <= x0 < x1 <= 1 and 0 <= y0 < y1 <= 1")
                 rect = pymupdf.Rect(page.rect.x0 + x0 * page.rect.width, page.rect.y0 + y0 * page.rect.height, page.rect.x0 + x1 * page.rect.width, page.rect.y0 + y1 * page.rect.height)
             elif reference.get("bbox_points") and len(reference["bbox_points"]) == 4:
                 rect = pymupdf.Rect(*[float(v) for v in reference["bbox_points"]])
@@ -517,7 +559,10 @@ def build_from_plan(plan: Dict[str, Any], input_dir: Path, work_dir: Path, out_d
     target = out_dir / "presentation.pptx"
     out_dir.mkdir(parents=True, exist_ok=True)
     prs.save(target)
-    return target, {"template_source": str(template) if template and template.is_file() else None, "template_sha256": sha(template) if template and template.is_file() else None, "slides": slide_audits, "all_target_masters_matched": all(s["target_master_matched"] for s in slide_audits), "all_requested_layouts_matched": all(s["layout_matches_request"] for s in slide_audits), "all_text_estimates_fit": all(s["estimated_text_fits"] for s in slide_audits), "all_layout_regions_disjoint": all(s["body_figure_regions_disjoint"] for s in slide_audits), "all_slide_numbers_present": all(s["slide_number_present"] for s in slide_audits)}, evidence_records
+    case = read_json(input_dir / "case.json") if (input_dir / "case.json").is_file() else {}
+    count_audit = audit_slide_count(case, plan, len(slide_audits))
+    all_slides_evidenced = all(any(int(e.get("slide", -1)) == index and e.get("quote_verified") for e in evidence_records) for index in range(1, len(slide_audits) + 1))
+    return target, {"template_source": str(template) if template and template.is_file() else None, "template_sha256": sha(template) if template and template.is_file() else None, "slides": slide_audits, "all_target_masters_matched": all(s["target_master_matched"] for s in slide_audits), "all_requested_layouts_matched": all(s["layout_matches_request"] for s in slide_audits), "all_text_estimates_fit": all(s["estimated_text_fits"] for s in slide_audits), "all_layout_regions_disjoint": all(s["body_figure_regions_disjoint"] for s in slide_audits), "all_slide_numbers_present": all(s["slide_number_present"] for s in slide_audits), "all_slides_have_verified_evidence": all_slides_evidenced, "slide_count_contract_met": count_audit["pass"], "slide_count_contract": count_audit}, evidence_records
 
 
 def shape_by_edit(slide: Any, edit: Dict[str, Any]) -> Any | None:
@@ -707,8 +752,8 @@ def finalize_result(mode: str, input_dir: Path, work_dir: Path, out_dir: Path, s
     result["evidence_map"] = "evidence_map.json"
     result["sources"] = source_records(discover_files(input_dir, case, EXTS), input_dir)
     result["artifacts"] = {name: str(path.relative_to(out_dir)) for name, path in artifacts.items() if path.is_file() and path != out_dir}
-    evidence_ok = bool(evidence) and all(e.get("quote_verified") for e in evidence)
-    structure_ok = layout_audit.get("all_target_masters_matched") and layout_audit.get("all_text_estimates_fit") and layout_audit.get("all_requested_layouts_matched", True) and layout_audit.get("all_layout_regions_disjoint", True) and layout_audit.get("all_slide_numbers_present", True)
+    evidence_ok = bool(evidence) and all(e.get("quote_verified") for e in evidence) and layout_audit.get("all_slides_have_verified_evidence", True)
+    structure_ok = layout_audit.get("all_target_masters_matched") and layout_audit.get("all_text_estimates_fit") and layout_audit.get("all_requested_layouts_matched", True) and layout_audit.get("all_layout_regions_disjoint", True) and layout_audit.get("all_slide_numbers_present", True) and layout_audit.get("slide_count_contract_met", True)
     if mode == "edit":
         # Unedited source slides may lack explicit new evidence; every actual edit
         # must have a verified source, while untouched claims stay inherited.
@@ -740,6 +785,16 @@ def run_build(mode: str, input_dir: Path, work_dir: Path, out_dir: Path, plan_pa
     source_index = read_json(source_index_path)
     plan_file = plan_path or work_dir / "slide_plan.json"
     plan = read_json(plan_file)
+    previous_presentation = out_dir / "presentation.pptx"
+    previous_hash = None
+    rollback_artifact = None
+    if previous_presentation.is_file():
+        previous_hash = sha(previous_presentation)
+        backup = out_dir / "versions" / f"presentation_{previous_hash[:16]}.pptx"
+        backup.parent.mkdir(parents=True, exist_ok=True)
+        if not backup.is_file():
+            shutil.copy2(previous_presentation, backup)
+        rollback_artifact = str(backup.relative_to(out_dir))
     edit_data = None
     result_mode = mode
     if mode == "edit" and "edits" in plan:
@@ -748,10 +803,19 @@ def run_build(mode: str, input_dir: Path, work_dir: Path, out_dir: Path, plan_pa
         pptx, layout_audit, evidence = build_from_plan(plan, input_dir, work_dir, out_dir, source_index)
         if mode == "edit":
             result_mode = "paper"
+    source_hashes = {path: entry.get("sha256") for path, entry in source_index.get("sources", {}).items() if entry.get("sha256")}
+    if source_index.get("template_structure", {}).get("sha256"):
+        source_hashes["target_template"] = source_index["template_structure"]["sha256"]
+    version_record = {
+        "plan_sha256": sha(plan_file), "presentation_sha256": sha(pptx),
+        "previous_presentation_sha256": previous_hash, "rollback_artifact": rollback_artifact,
+        "source_sha256": source_hashes,
+    }
+    write_json(out_dir / "version_record.json", version_record)
     write_json(out_dir / "slide_plan.json", plan)
     write_json(out_dir / "evidence_map.json", {"case_id": source_index.get("case_id"), "evidence": evidence, "verification": "Exact normalized source quote at declared page/slide; semantic adequacy still requires scientific review."})
     write_json(out_dir / "layout_audit.json", layout_audit)
-    artifacts: Dict[str, Path] = {"presentation.pptx": pptx, "slide_plan.json": out_dir / "slide_plan.json", "evidence_map.json": out_dir / "evidence_map.json", "layout_audit.json": out_dir / "layout_audit.json"}
+    artifacts: Dict[str, Path] = {"presentation.pptx": pptx, "slide_plan.json": out_dir / "slide_plan.json", "evidence_map.json": out_dir / "evidence_map.json", "layout_audit.json": out_dir / "layout_audit.json", "version_record.json": out_dir / "version_record.json"}
     if edit_data is not None:
         write_json(out_dir / "slide_diff.json", edit_data[0])
         artifacts["slide_diff.json"] = out_dir / "slide_diff.json"
@@ -769,7 +833,7 @@ def run_build(mode: str, input_dir: Path, work_dir: Path, out_dir: Path, plan_pa
     artifacts["render_report.json"] = out_dir / "render_report.json"
     if render.get("rendered"):
         artifacts["presentation.pdf"] = out_dir / "presentation.pdf"
-    result = finalize_result(result_mode, input_dir, work_dir, out_dir, source_index, artifacts, evidence, layout_audit, render)
+    result = finalize_result(result_mode, input_dir, work_dir, out_dir, source_index, artifacts, evidence, layout_audit, render, {"version_record": "version_record.json", "rollback_artifact": rollback_artifact})
     print(json.dumps({"status": result["status"], "case_id": result["case_id"], "mode": mode, "slides": len(Presentation(pptx).slides), "rendered": render.get("rendered")}, ensure_ascii=False))
     return 0
 
@@ -800,9 +864,13 @@ def run_validate(mode: str, input_dir: Path, work_dir: Path, out_dir: Path) -> i
         errors.append("body and figure layout regions overlap")
     if not layout.get("all_slide_numbers_present", True):
         errors.append("one or more slides lack page numbers")
+    if not layout.get("slide_count_contract_met", True):
+        errors.extend(layout.get("slide_count_contract", {}).get("errors") or ["slide-count contract failed"])
     evidence = read_json(out_dir / "evidence_map.json") if (out_dir / "evidence_map.json").is_file() else {}
     if mode != "edit" and not evidence.get("evidence"):
         errors.append("page-level evidence map is empty")
+    if mode != "edit" and not layout.get("all_slides_have_verified_evidence", True):
+        errors.append("one or more slides lack verified source evidence")
     if any(not e.get("quote_verified") for e in evidence.get("evidence", [])):
         errors.append("evidence quote/locator verification failed")
     if prs is not None:
@@ -812,6 +880,14 @@ def run_validate(mode: str, input_dir: Path, work_dir: Path, out_dir: Path) -> i
                 errors.append(f"slide {index} lacks speaker notes")
             if notes and notes == norm(" ".join(slide_texts(slide))):
                 errors.append(f"slide {index} notes merely repeat page text")
+    version_path = out_dir / "version_record.json"
+    if prs is not None:
+        if not version_path.is_file():
+            errors.append("version_record.json is missing")
+        else:
+            version = read_json(version_path)
+            if version.get("presentation_sha256") != sha(pptx):
+                errors.append("presentation hash differs from version_record.json")
     render = read_json(out_dir / "render_report.json") if (out_dir / "render_report.json").is_file() else {}
     if not render.get("rendered"):
         warnings.append("Real PPTX→PDF/PNG rendering remains incomplete; structural validation does not certify visual rendering.")

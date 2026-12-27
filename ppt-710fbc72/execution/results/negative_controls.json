@@ -1,4 +1,6 @@
 {
   "passed": true,
-  "missing_template_build_exit": 2
+  "missing_template_build_exit": 2,
+  "wrong_slide_count_validate_exit": 2,
+  "missing_slide_evidence_validate_exit": 2
 }

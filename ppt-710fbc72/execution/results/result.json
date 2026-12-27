@@ -12,11 +12,11 @@
   "sources": [
     {
       "path": "starting_deck.pptx",
-      "sha256": "0e0ae7bd8b9a48b4d3218d81e94af60562ebb95b17c78f5d32b2aa1d6f63069e"
+      "sha256": "d033b7a0be15ed8b3adec547c1854474e5b541a1004b35d263394b0b2d47ebca"
     },
     {
       "path": "target_template.pptx",
-      "sha256": "3fdeaffcdb999006a80b4f5a47aeb2fc667e559d0a89b90a26a3d691524f5b21"
+      "sha256": "279ce2e689058daf87ca9f9bebe110d557d6549f1487f3d2e2bab5a6bedd3c69"
     },
     {
       "path": "result_chart.png",
@@ -34,9 +34,12 @@
     "slide_plan.json": "slide_plan.json",
     "evidence_map.json": "evidence_map.json",
     "layout_audit.json": "layout_audit.json",
+    "version_record.json": "version_record.json",
     "slide_diff.json": "slide_diff.json",
     "render_report.json": "render_report.json"
   },
   "presentation": "presentation.pptx",
-  "evidence_map": "evidence_map.json"
+  "evidence_map": "evidence_map.json",
+  "version_record": "version_record.json",
+  "rollback_artifact": "versions\\presentation_7e93ceba92d79718.pptx"
 }

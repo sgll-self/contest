@@ -1,6 +1,6 @@
 {
   "template_source": "[workspace]",
-  "template_sha256": "3fdeaffcdb999006a80b4f5a47aeb2fc667e559d0a89b90a26a3d691524f5b21",
+  "template_sha256": "279ce2e689058daf87ca9f9bebe110d557d6549f1487f3d2e2bab5a6bedd3c69",
   "slides": [
     {
       "slide": 1,
@@ -126,5 +126,15 @@
   "all_requested_layouts_matched": true,
   "all_text_estimates_fit": true,
   "all_layout_regions_disjoint": true,
-  "all_slide_numbers_present": true
+  "all_slide_numbers_present": true,
+  "all_slides_have_verified_evidence": true,
+  "slide_count_contract_met": true,
+  "slide_count_contract": {
+    "required": {
+      "plan_slide_count": 3
+    },
+    "measured": 3,
+    "pass": true,
+    "errors": []
+  }
 }
