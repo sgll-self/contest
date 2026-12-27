@@ -1,5 +1,6 @@
 {
   "passed": true,
   "build_exit": 0,
-  "validate_exit": 2
+  "validate_exit": 2,
+  "invalid_shape_selector_exit": 2
 }

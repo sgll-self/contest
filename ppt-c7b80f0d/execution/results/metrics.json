@@ -6,6 +6,7 @@
   "all_evidence_quotes_verified": true,
   "all_notes_present": true,
   "masters_and_fit_pass": true,
+  "all_template_body_placeholders_inherited": true,
   "source_figure_aspect_preserved": true,
   "real_rendering_completed": false,
   "honest_rendering_status": true,
@@ -15,5 +16,7 @@
   "pdf_page_clip_verified": true,
   "boolean_count_not_one": true,
   "wrong_count_rejected": true,
+  "missing_page_rejected": true,
+  "ambiguous_source_rejected": true,
   "passed": true
 }

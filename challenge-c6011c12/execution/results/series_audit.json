@@ -30,10 +30,16 @@
         "rendered": true,
         "renderer": "cairosvg",
         "dpi": 160,
+        "output_width": 533,
+        "output_height": 300,
         "font_fidelity": "Cairo/CSS font stack applied; visual inspection still required",
+        "preview_background": "white inspection surface; SVG background remains unchanged",
         "width_px": 533,
         "height_px": 300,
-        "png_dpi": null,
+        "png_dpi": [
+          159.9946,
+          159.9946
+        ],
         "expected_aspect": 1.7777777777777777,
         "actual_aspect": 1.7766666666666666,
         "aspect_preserved": true
@@ -65,10 +71,16 @@
         "rendered": true,
         "renderer": "cairosvg",
         "dpi": 160,
+        "output_width": 533,
+        "output_height": 300,
         "font_fidelity": "Cairo/CSS font stack applied; visual inspection still required",
+        "preview_background": "white inspection surface; SVG background remains unchanged",
         "width_px": 533,
         "height_px": 300,
-        "png_dpi": null,
+        "png_dpi": [
+          159.9946,
+          159.9946
+        ],
         "expected_aspect": 1.7777777777777777,
         "actual_aspect": 1.7766666666666666,
         "aspect_preserved": true

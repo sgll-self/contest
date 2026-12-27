@@ -2,7 +2,7 @@
 
 ## Agent/script division
 
-The Agent reads the real paper and authors the scientific narrative. The script extracts page-bounded text/images, builds editable slides on actual template layouts, verifies verbatim evidence quotes at declared pages, preserves image aspect ratios, adds speaker notes and source footers, estimates text fit, and invokes real office rendering when available.
+The Agent reads the real paper and authors the scientific narrative. The script extracts page-bounded text/images, builds editable slides on actual template layouts using their title/body/subtitle placeholders, verifies verbatim evidence quotes at declared pages, preserves image aspect ratios, adds speaker notes and source footers, estimates text fit, and invokes real office rendering when available. Evidence requires a unique source basename and an explicit PDF page or PPT slide number; missing locators and ambiguous sources fail rather than searching the whole document.
 
 ## Slide plan essentials
 

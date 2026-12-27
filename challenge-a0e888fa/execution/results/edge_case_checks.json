@@ -5,6 +5,9 @@
     "numeric_zero_primary_key": true,
     "invalid_date_flagged_not_normalized": true,
     "unresolved_units_and_conflicts_partial": true,
+    "failed_unit_conversion_preserves_unit_metadata": true,
+    "extra_csv_cell_refused_not_discarded": true,
+    "duplicate_header_refused": true,
     "executable_replay_identical": true,
     "tampered_output_rejected": true
   }

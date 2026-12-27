@@ -189,6 +189,7 @@
     "source_file": "dirty_samples.csv",
     "encoding": "utf-8-sig",
     "decode_replacements": 0,
-    "delimiter": ","
+    "delimiter": ",",
+    "padded_short_rows": []
   }
 }

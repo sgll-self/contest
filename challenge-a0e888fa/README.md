@@ -18,7 +18,7 @@ Replay the exact cleaning operation with:
 python /app/output/reproduce_cleaning.py --input /input --work /app/work/replay --out /app/work/replayed
 ```
 
-Unmapped units, invalid dates, retained key conflicts, missing dictionaries or decoding replacements produce an honest `partial` status rather than silent success.
+Unmapped units preserve both the original value and original row-level unit metadata, and produce `partial`; invalid dates, retained key conflicts, missing dictionaries or decoding replacements are likewise disclosed. Duplicate/empty CSV headers and rows wider than the header produce a contract-compliant `failed` result rather than silently discarding scientific cells. Short rows are explicitly reported when padded as missing.
 
 ## Dependencies
 

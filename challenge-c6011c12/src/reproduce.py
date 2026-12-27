@@ -90,6 +90,29 @@ def main() -> int:
         (missing_in / "target.svg").write_text(target_svg, encoding="utf-8")
         missing_rc = workflow(["unify", "--input", str(missing_in), "--work", str(base / "missing_work"), "--out", str(base / "missing_output")])
         css_checks["missing_required_figure_fails"] = missing_rc == 2 and read_json(base / "missing_output" / "result.json")["status"] == "failed"
+
+        viewbox_in, viewbox_work, viewbox_out = base / "viewbox_input", base / "viewbox_work", base / "viewbox_output"
+        viewbox_in.mkdir()
+        write_json(viewbox_in / "case.json", {"case_id": "viewbox-only-canvas", "synthetic_demo": True, "figures": ["viewbox.svg"]})
+        write_json(viewbox_in / "style_config.json", {"font_family": "DejaVu Sans", "color_map": {"#fff": "#ffffff", "#000": "#000"}})
+        viewbox_svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360"><rect width="640" height="360" fill="#fff"/><text x="40" y="80" fill="#000">Series<tspan x="48" y="120">Stable label</tspan></text></svg>'
+        (viewbox_in / "viewbox.svg").write_text(viewbox_svg, encoding="utf-8")
+        viewbox_build = workflow(["unify", "--input", str(viewbox_in), "--work", str(viewbox_work), "--out", str(viewbox_out)])
+        viewbox_validate = workflow(["validate", "--input", str(viewbox_in), "--out", str(viewbox_out)])
+        from PIL import Image
+        with Image.open(viewbox_out / "viewbox.png") as preview:
+            viewbox_size = preview.size
+            viewbox_dpi = preview.info.get("dpi")
+        viewbox_record = read_json(viewbox_out / "series_audit.json")["figures"][0]
+        css_checks["viewbox_only_preview_preserves_canvas"] = viewbox_build == 0 and viewbox_validate == 0 and viewbox_size == (1067, 600) and viewbox_record["render"]["aspect_preserved"] and bool(viewbox_dpi) and all(abs(value - 160) < 0.1 for value in viewbox_dpi)
+        css_checks["equivalent_identity_color_maps_are_noops"] = viewbox_record["audit"]["all_declared_color_mappings_applied"] and not viewbox_record["audit"]["remaining_mapped_old_colors"]
+        viewbox_tampered = base / "viewbox_tampered"
+        shutil.copytree(viewbox_out, viewbox_tampered)
+        tampered_text = (viewbox_tampered / "viewbox.svg").read_text(encoding="utf-8").replace('x="48"', 'x="49"')
+        (viewbox_tampered / "viewbox.svg").write_text(tampered_text, encoding="utf-8")
+        tspan_tamper_rc = workflow(["validate", "--input", str(viewbox_in), "--out", str(viewbox_tampered)])
+        tspan_errors = read_json(viewbox_tampered / "validation.json")["errors"]
+        css_checks["tspan_position_tamper_detected"] = tspan_tamper_rc == 2 and any("signature mismatch" in error for error in tspan_errors)
         metrics = {
             "synthetic_demo": True, "figures_generated": len(audit["figures"]),
             "structure_pass": audit["all_structure_checks_pass"], "validation_exit": valid_rc,
@@ -106,7 +129,7 @@ def main() -> int:
             shutil.copyfile(out / name, results / name)
         write_json(results / "series_audit.json", audit)
         write_json(results / "metrics.json", metrics)
-        write_json(results / "negative_controls.json", {"passed": metrics["no_svg_honestly_failed"] and css_checks["tampered_svg_rejected"] and css_checks["missing_required_figure_fails"], "missing_svg_exit": negative_rc, "missing_required_exit": missing_rc, "tampered_validate_exit": tamper_rc})
+        write_json(results / "negative_controls.json", {"passed": metrics["no_svg_honestly_failed"] and css_checks["tampered_svg_rejected"] and css_checks["missing_required_figure_fails"] and css_checks["tspan_position_tamper_detected"], "missing_svg_exit": negative_rc, "missing_required_exit": missing_rc, "tampered_validate_exit": tamper_rc, "tspan_tamper_validate_exit": tspan_tamper_rc})
         write_json(results / "edge_case_checks.json", {"passed": all(css_checks.values()), "checks": css_checks})
     write_text(ROOT / "execution" / "run.txt", "Two synthetic SVGs were actually rewritten, rendered when available, and checked for exact text/geometry preservation.\n")
     print(json.dumps({"metrics": metrics, "edge_case_checks": css_checks}, ensure_ascii=False))

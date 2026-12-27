@@ -22,10 +22,13 @@
     }
   ],
   "envelope": [
-    {"param": "chart_types", "values": ["box_jitter", "scatter_regression", "time_series", "category_bar"], "tested": true},
+    {"param": "chart_types", "values": ["box_jitter", "scatter_regression", "time_series", "category_bar", "correlation_heatmap"], "tested": true},
     {"param": "exports", "values": ["PNG 300dpi", "SVG", "PDF"], "tested": true}
   ],
   "failure_modes": [
-    {"condition": "empty or all-missing dataset", "symptom": "Returns partial status with explicit uncertainty instead of plotting fabricated data."}
+    {"condition": "empty or all-missing dataset", "symptom": "Returns partial status with explicit uncertainty instead of plotting fabricated data."},
+    {"condition": "missing or sentinel group labels", "symptom": "Excludes and counts affected observations, records a limitation and retains partial status."},
+    {"condition": "unsupported chart, duplicate header or over-wide row", "symptom": "Writes a failed result without substituting another chart or discarding cells."},
+    {"condition": "source or figure artifacts modified after generation", "symptom": "Validation reports the corresponding SHA256 mismatch."}
   ]
 }

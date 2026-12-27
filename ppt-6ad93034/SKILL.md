@@ -21,7 +21,7 @@ python /skills/weekly-skill/scripts/workflow.py prepare --input /input --work /a
 
 ## 2A. Edit an existing deck
 
-Revise `/app/work/slide_plan.json` with `source_deck` and an `edits` list. Address only authorized slides/shapes by `slide` plus `shape_id`, `shape_name`, exact `before`, or `target: title`. Supported actions: `replace_title`, `replace_text`, `replace_bullets`, `insert_picture`, `replace_picture`, `update_notes`. Include `reason` and exact source `evidence` (`source`, `page` or `slide`, `locator`, verbatim `quote`) for every content edit. Preserve scientific values and attribution; do not redraw source data unless explicitly requested. Source figures are inserted with aspect-ratio preservation. The original deck is never overwritten and its SHA256 is the rollback anchor.
+Revise `/app/work/slide_plan.json` with `source_deck` and an `edits` list. Address only authorized slides/shapes by `slide` plus `shape_id`, `shape_name`, exact `before`, or `target: title`. Multiple selectors are conjunctive; ambiguous or unmatched explicit selectors fail and **never fall back to the body placeholder**. Supported actions: `replace_title`, `replace_text`, `replace_bullets`, `insert_picture`, `replace_picture`, `update_notes`. Include `reason` and exact source `evidence` (`source`, `page` or `slide`, `locator`, verbatim `quote`) for every content edit, and explicit non-repetitive notes for each edited slide. Preserve scientific values and attribution; do not redraw source data unless explicitly requested. Source figures are inserted with aspect-ratio preservation. Non-target slide shapes and notes are not changed or implicitly created. The original deck is never overwritten and its SHA256 is the rollback anchor.
 
 ## 2B. Generate a new deck
 
@@ -34,7 +34,7 @@ python /skills/weekly-skill/scripts/workflow.py build --input /input --work /app
 python /skills/weekly-skill/scripts/workflow.py validate --input /input --work /app/work --out /app/output
 ```
 
-Review `slide_diff.json`: non-target text must remain unchanged and every changed page must be intended. Check `layout_audit.json` for exact slide count, per-slide verified evidence, readable fit, template inheritance and disjoint body/figure regions. `version_record.json` binds source/plan/output SHA256 values; repeated builds retain the previous presentation under `versions/` as a rollback artifact. Fix any failed item in the plan and rebuild. Use the real office renderer to create `presentation.pdf`, then run:
+Review `slide_diff.json`: non-target text, shape XML and notes must remain unchanged and every changed page must be intended. Validation rejects any non-target shape modification/removal/unexpected addition or non-target note change. `result.mode` distinguishes actual edit and paper-generation workflows so edit-only rules never suppress generation evidence checks. Check `layout_audit.json` for exact slide count, per-slide verified evidence, readable fit, template inheritance and disjoint body/figure regions. `version_record.json` binds source/plan/output SHA256 values; repeated builds retain the previous presentation under `versions/` as a rollback artifact. Fix any failed item in the plan and rebuild. Use the real office renderer to create `presentation.pdf`, then run:
 
 ```bash
 python /skills/weekly-skill/scripts/workflow.py render --input /input --work /app/work --out /app/output

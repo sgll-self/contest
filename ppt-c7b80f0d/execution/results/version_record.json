@@ -1,10 +1,10 @@
 {
   "plan_sha256": "bff3da8d239aa9c80130b13693af59d15833c30cfd946d126e43b354c42eb7bd",
-  "presentation_sha256": "b06df911d620637753c3a6b1c017e97e18fb7864e3ac106e952b12b5023907f7",
-  "previous_presentation_sha256": "1cd1ee2ba1b234f269363a9c92ea3a8a8d9a55cdb78e3bb9a3ddc96a58aa36ac",
-  "rollback_artifact": "versions\\presentation_1cd1ee2ba1b234f2.pptx",
+  "presentation_sha256": "ef5f89829a0e0b0513bfe761dd2081a39611d1fcd80eaa6780d4bfdba91491ee",
+  "previous_presentation_sha256": "ef5f89829a0e0b0513bfe761dd2081a39611d1fcd80eaa6780d4bfdba91491ee",
+  "rollback_artifact": "versions\\presentation_ef5f89829a0e0b05.pptx",
   "source_sha256": {
-    "[workspace]": "f3bbc269f9a518c223947d9de9f4b4a081eb96a22d549d09990256b6cd65a2a1",
-    "target_template": "7611a07b6766ac5f39a6ebd991ba2d69b3a9bbb05ddba1b1ec5208ea8e8099a5"
+    "[workspace]": "33a8a19f3d4673800921770597cdafdba8b144e6f41800d938b94b831aa987b9",
+    "target_template": "44eb138c6296a85de289e470486a6fc0e2a5f8eb459dce9f4ba38e14c5790f40"
   }
 }

@@ -37,6 +37,10 @@ def texts(path: Path) -> list[list[str]]:
     return [[shape.text for shape in slide.shapes if getattr(shape, "has_text_frame", False) and shape.text.strip()] for slide in Presentation(path).slides]
 
 
+def notes(path: Path) -> list[str]:
+    return [slide.notes_slide.notes_text_frame.text if slide.has_notes_slide else "" for slide in Presentation(path).slides]
+
+
 def main() -> int:
     examples = ROOT / "examples"
     results = ROOT / "execution" / "results"
@@ -49,6 +53,7 @@ def main() -> int:
         shutil.copyfile(examples / "case.json", inp / "case.json")
         source_hash = hashlib.sha256((inp / "starting_deck.pptx").read_bytes()).hexdigest()
         before = texts(inp / "starting_deck.pptx")
+        before_notes = notes(inp / "starting_deck.pptx")
         if workflow(["prepare", "--input", str(inp), "--work", str(work), "--out", str(out)]) != 0:
             return 1
         write_json(work / "slide_plan.json", read_json(examples / "slide_plan.json"))
@@ -62,6 +67,7 @@ def main() -> int:
         rollback_ok = version.get("previous_presentation_sha256") == first_output_hash and version.get("presentation_sha256") == hashlib.sha256((out / "presentation.pptx").read_bytes()).hexdigest() and rollback_file.is_file()
         valid_rc = workflow(["validate", "--input", str(inp), "--work", str(work), "--out", str(out)])
         after = texts(out / "presentation.pptx")
+        after_notes = notes(out / "presentation.pptx")
         diff = read_json(out / "slide_diff.json")
         evidence = read_json(out / "evidence_map.json")["evidence"]
         render = read_json(out / "render_report.json")
@@ -74,6 +80,11 @@ def main() -> int:
         bad_build = workflow(["build", "--input", str(inp), "--work", str(bad_work), "--out", str(bad_out)])
         bad_validate = workflow(["validate", "--input", str(inp), "--work", str(bad_work), "--out", str(bad_out)])
         negative_ok = bad_build == 0 and bad_validate == 2
+        missing_shape_work, missing_shape_out = base / "missing_shape_work", base / "missing_shape_output"
+        workflow(["prepare", "--input", str(inp), "--work", str(missing_shape_work), "--out", str(missing_shape_out)])
+        write_json(missing_shape_work / "slide_plan.json", {"source_deck": "starting_deck.pptx", "edits": [{"slide": 2, "action": "replace_text", "shape_id": 999999, "after": "Must not edit fallback body", "notes": "Unused", "evidence": [{"source": "starting_deck.pptx", "slide": 2, "quote": BODY}]}]})
+        missing_shape_rc = workflow(["build", "--input", str(inp), "--work", str(missing_shape_work), "--out", str(missing_shape_out)])
+        invalid_selector_ok = missing_shape_rc == 2 and not (missing_shape_out / "presentation.pptx").exists() and read_json(missing_shape_out / "result.json")["status"] == "failed"
 
         # Generation mode with a real PDF page/vector-figure crop and an exact
         # slide-count contract. All content is synthetic and evidence is quoted.
@@ -116,21 +127,22 @@ def main() -> int:
             "synthetic_demo": True, "source_unchanged": hashlib.sha256((inp / "starting_deck.pptx").read_bytes()).hexdigest() == source_hash,
             "slide_count_preserved": len(prs.slides) == 3, "only_slide_two_text_changed": after[0] == before[0] and after[2] == before[2] and after[1] != before[1],
             "new_values_preserved": "42 +/- 4" in after[1][1] and "25 +/- 3" in after[1][1] and "n=6" in after[1][1],
-            "all_notes_present": all(s.notes_slide.notes_text_frame.text.strip() for s in prs.slides),
+            "target_notes_updated_non_target_notes_untouched": bool(after_notes[1]) and after_notes[1] != before_notes[1] and after_notes[0] == before_notes[0] and after_notes[2] == before_notes[2],
             "all_edit_evidence_verified": len(evidence) == 3 and all(e["quote_verified"] for e in evidence),
-            "diff_records_three_slides": len(diff["slide_diff"]) == 3 and [d["text_changed"] for d in diff["slide_diff"]] == [False, True, False],
+            "diff_records_three_slides": len(diff["slide_diff"]) == 3 and [d["text_changed"] for d in diff["slide_diff"]] == [False, True, False] and [d["notes_changed"] for d in diff["slide_diff"]] == [False, True, False] and diff["all_non_target_content_preserved"],
+            "invalid_shape_selector_rejected": invalid_selector_ok,
             "honest_rendering_status": result["status"] == "success" if render.get("rendered") else result["status"] == "partial",
             "rollback_version_verified": rollback_ok,
             "paper_generation_with_pdf_clip": generation_ok,
             "missing_edit_evidence_rejected": negative_ok, "validation_exit": valid_rc,
         }
-        metrics["passed"] = all(metrics[k] for k in ("source_unchanged", "slide_count_preserved", "only_slide_two_text_changed", "new_values_preserved", "all_notes_present", "all_edit_evidence_verified", "diff_records_three_slides", "honest_rendering_status", "rollback_version_verified", "paper_generation_with_pdf_clip", "missing_edit_evidence_rejected")) and valid_rc == 0
+        metrics["passed"] = all(metrics[k] for k in ("source_unchanged", "slide_count_preserved", "only_slide_two_text_changed", "new_values_preserved", "target_notes_updated_non_target_notes_untouched", "all_edit_evidence_verified", "diff_records_three_slides", "honest_rendering_status", "rollback_version_verified", "paper_generation_with_pdf_clip", "missing_edit_evidence_rejected", "invalid_shape_selector_rejected")) and valid_rc == 0
         for name in ("result.json", "slide_diff.json", "evidence_map.json", "layout_audit.json", "render_report.json", "validation.json", "version_record.json"):
             shutil.copyfile(out / name, results / name)
         shutil.copyfile(gen_out / "layout_audit.json", results / "generation_layout_audit.json")
         shutil.copyfile(gen_out / "version_record.json", results / "generation_version_record.json")
         write_json(results / "metrics.json", metrics)
-        write_json(results / "negative_controls.json", {"passed": negative_ok, "build_exit": bad_build, "validate_exit": bad_validate})
+        write_json(results / "negative_controls.json", {"passed": negative_ok and invalid_selector_ok, "build_exit": bad_build, "validate_exit": bad_validate, "invalid_shape_selector_exit": missing_shape_rc})
     write_text(ROOT / "execution" / "run.txt", "A real three-slide PPTX was edited only on slide 2 with source hash, rollback and whole-deck diff. A separate two-slide synthetic paper workflow rendered a real PDF vector-figure clip and verified exact page count, per-page evidence, template and version hashes.\n")
     print(json.dumps(metrics, ensure_ascii=False))
     return 0 if metrics["passed"] else 1

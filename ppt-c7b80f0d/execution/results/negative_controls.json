@@ -3,5 +3,8 @@
   "build_exit": 0,
   "validate_exit": 2,
   "wrong_count_build_exit": 0,
-  "wrong_count_validate_exit": 2
+  "wrong_count_validate_exit": 2,
+  "missing_page_build_exit": 0,
+  "missing_page_validate_exit": 2,
+  "ambiguous_source_rejected": true
 }

@@ -85,6 +85,21 @@ def main() -> int:
         unresolved_result = read_json(t / "ou" / "result.json")
         unresolved_report = read_json(t / "ou" / "data_quality_report.json")
         unresolved_status_ok = unresolved_rc == 0 and unresolved_result["status"] == "partial" and unresolved_report["unresolved_issue_counts"].get("value:unmapped_unit") == 2 and unresolved_report["unresolved_issue_counts"].get("conflicting_primary_key_retained") == 1
+        unit_metadata = clean_dataset(["value", "unit"], [{"value": "5", "unit": "mystery"}], dictionary={"columns": {"value": {"type": "numeric", "target_unit": "mg/L"}, "unit": {"type": "text"}}})
+        unit_metadata_ok = unit_metadata["cleaned_rows"][0]["value"] == 5.0 and unit_metadata["cleaned_rows"][0]["unit"] == "mystery" and unit_metadata["unresolved_issue_counts"].get("value:unmapped_unit") == 1 and not unit_metadata["unit_conversions"]
+
+        extra_cell_dir = t / "extra_cell"
+        extra_cell_dir.mkdir()
+        write_json(extra_cell_dir / "case.json", {"case_id": "extra-cell-data-loss", "data_file": "wide.csv"})
+        (extra_cell_dir / "wide.csv").write_text("a,b\n1,2,3\n", encoding="utf-8")
+        extra_rc = wf_main(["clean", "--input", str(extra_cell_dir), "--work", str(t / "wextra"), "--out", str(t / "oextra")])
+        extra_ok = extra_rc == 2 and read_json(t / "oextra" / "result.json")["status"] == "failed" and not (t / "oextra" / "cleaned_data.csv").exists()
+        duplicate_header_dir = t / "duplicate_header"
+        duplicate_header_dir.mkdir()
+        write_json(duplicate_header_dir / "case.json", {"case_id": "duplicate-header", "data_file": "dup.csv"})
+        (duplicate_header_dir / "dup.csv").write_text("a,a\n1,2\n", encoding="utf-8")
+        duplicate_header_rc = wf_main(["clean", "--input", str(duplicate_header_dir), "--work", str(t / "wdh"), "--out", str(t / "odh")])
+        duplicate_header_ok = duplicate_header_rc == 2 and read_json(t / "odh" / "result.json")["status"] == "failed"
 
         replay_env = os.environ.copy()
         replay_env["SKILL_ROOT"] = str(ROOT)
@@ -99,6 +114,8 @@ def main() -> int:
         edge_checks = {
             "duplicate_missing_reconciled": duplicate_missing_ok, "numeric_zero_primary_key": zero_key_ok,
             "invalid_date_flagged_not_normalized": invalid_date_ok, "unresolved_units_and_conflicts_partial": unresolved_status_ok,
+            "failed_unit_conversion_preserves_unit_metadata": unit_metadata_ok,
+            "extra_csv_cell_refused_not_discarded": extra_ok, "duplicate_header_refused": duplicate_header_ok,
             "executable_replay_identical": replay_ok, "tampered_output_rejected": tamper_ok,
         }
         res = read_json(o1 / "result.json")

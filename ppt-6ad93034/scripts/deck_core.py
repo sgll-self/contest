@@ -568,14 +568,21 @@ def build_from_plan(plan: Dict[str, Any], input_dir: Path, work_dir: Path, out_d
 def shape_by_edit(slide: Any, edit: Dict[str, Any]) -> Any | None:
     shape_id = edit.get("shape_id")
     name = edit.get("shape_name")
-    old_text = edit.get("before") or edit.get("old_text")
-    for shape in slide.shapes:
-        if shape_id is not None and shape.shape_id == int(shape_id):
-            return shape
-        if name and shape.name == name:
-            return shape
-        if old_text and getattr(shape, "has_text_frame", False) and norm(shape.text) == norm(old_text):
-            return shape
+    old_text = edit.get("before") if "before" in edit else edit.get("old_text")
+    explicit_selector = shape_id is not None or bool(name) or old_text is not None
+    if explicit_selector:
+        matches = []
+        for shape in slide.shapes:
+            if shape_id is not None and shape.shape_id != int(shape_id):
+                continue
+            if name and shape.name != name:
+                continue
+            if old_text is not None and (not getattr(shape, "has_text_frame", False) or norm(shape.text) != norm(old_text)):
+                continue
+            matches.append(shape)
+        if len(matches) > 1:
+            raise ValueError(f"Ambiguous shape selector matches IDs {[shape.shape_id for shape in matches]}")
+        return matches[0] if matches else None
     if edit.get("target") == "title" or edit.get("action") == "replace_title":
         return slide.shapes.title
     return body_placeholder(slide)
@@ -584,8 +591,12 @@ def shape_by_edit(slide: Any, edit: Dict[str, Any]) -> Any | None:
 def shape_semantics(slide: Any) -> List[Dict[str, Any]]:
     records = []
     for shape in slide.shapes:
-        records.append({"id": shape.shape_id, "name": shape.name, "type": str(shape.shape_type), "text": shape.text if getattr(shape, "has_text_frame", False) else None, "geometry": [shape.left, shape.top, shape.width, shape.height]})
+        records.append({"id": shape.shape_id, "name": shape.name, "type": str(shape.shape_type), "text": shape.text if getattr(shape, "has_text_frame", False) else None, "geometry": [shape.left, shape.top, shape.width, shape.height], "xml_sha256": hashlib.sha256(shape._element.xml.encode("utf-8")).hexdigest()})
     return records
+
+
+def existing_notes(slide: Any) -> str:
+    return norm(slide.notes_slide.notes_text_frame.text) if slide.has_notes_slide else ""
 
 
 def apply_edit_plan(plan: Dict[str, Any], input_dir: Path, work_dir: Path, out_dir: Path, source_index: Dict[str, Any]) -> Tuple[Path, Dict[str, Any], List[Dict[str, Any]], List[Dict[str, Any]]]:
@@ -599,16 +610,22 @@ def apply_edit_plan(plan: Dict[str, Any], input_dir: Path, work_dir: Path, out_d
         raise ValueError("Edit mode requires the actual starting PPTX")
     prs = Presentation(source)
     before = inspect_presentation(source)
+    before_shapes = [shape_semantics(slide) for slide in prs.slides]
     changes = []
     evidence_records = []
     targeted: Dict[int, set[int]] = {}
+    edited_slides: set[int] = set()
+    picture_edit_slides: set[int] = set()
     for edit in plan.get("edits", []):
         number = int(edit.get("slide") or edit.get("slide_number"))
         if not 1 <= number <= len(prs.slides):
             raise IndexError(f"Edit targets missing slide {number}")
         slide = prs.slides[number - 1]
+        edited_slides.add(number)
         action = str(edit.get("action") or "replace_text")
-        shape = shape_by_edit(slide, edit)
+        shape = shape_by_edit(slide, edit) if action in {"replace_title", "replace_text", "replace_bullets", "replace_picture"} else None
+        if action in {"insert_picture", "replace_picture"}:
+            picture_edit_slides.add(number)
         target_id = shape.shape_id if shape is not None else None
         targeted.setdefault(number, set()).add(target_id) if target_id is not None else None
         if action in {"replace_title", "replace_text", "replace_bullets"}:
@@ -648,18 +665,28 @@ def apply_edit_plan(plan: Dict[str, Any], input_dir: Path, work_dir: Path, out_d
         for item in evidence:
             evidence_records.append({"slide": number, **item, "quote_verified": verify_evidence(item, source_index)})
         changes.append({"slide": number, "shape_id": target_id, "action": action, "reason": edit.get("reason"), "evidence": evidence, "rollback": f"Restore source deck SHA256 {before['sha256']} or reverse this recorded edit."})
-    # Inherited slides still need useful speaker notes. This adds notes only
-    # where none exist and does not alter their scientific page content.
-    for slide in prs.slides:
-        if not norm(slide.notes_slide.notes_text_frame.text):
-            slide.notes_slide.notes_text_frame.text = "Explain the inherited slide content, evidential conditions and limitations; no new scientific claim was added during this edit."
+    # Non-target slides and notes are not modified implicitly. Speaker notes for
+    # an edited slide must be supplied through an explicit update_notes action.
     target = out_dir / "presentation.pptx"
     out_dir.mkdir(parents=True, exist_ok=True)
     prs.save(target)
     after = inspect_presentation(target)
+    after_prs = Presentation(target)
+    after_shapes = [shape_semantics(slide) for slide in after_prs.slides]
     diffs = []
     for index, (old, new) in enumerate(zip(before["slides"], after["slides"]), 1):
-        diffs.append({"slide": index, "text_changed": old["text"] != new["text"], "before_text": old["text"], "after_text": new["text"], "shape_count_before": old["shape_count"], "shape_count_after": new["shape_count"], "targeted_shape_ids": sorted(x for x in targeted.get(index, set()) if x is not None), "intended_change": index in targeted})
+        old_by_id = {shape["id"]: shape for shape in before_shapes[index - 1]}
+        new_by_id = {shape["id"]: shape for shape in after_shapes[index - 1]}
+        target_ids = targeted.get(index, set())
+        modified_non_targets = [shape_id for shape_id in old_by_id.keys() & new_by_id.keys() if shape_id not in target_ids and old_by_id[shape_id]["xml_sha256"] != new_by_id[shape_id]["xml_sha256"]]
+        removed_non_targets = sorted(set(old_by_id) - set(new_by_id) - target_ids)
+        added_shapes = sorted(set(new_by_id) - set(old_by_id))
+        unexpected_additions = [] if index in picture_edit_slides else added_shapes
+        if index not in edited_slides:
+            unexpected_additions = added_shapes
+        non_target_notes_changed = index not in edited_slides and old.get("notes", "") != new.get("notes", "")
+        preserved = not modified_non_targets and not removed_non_targets and not unexpected_additions and not non_target_notes_changed
+        diffs.append({"slide": index, "text_changed": old["text"] != new["text"], "before_text": old["text"], "after_text": new["text"], "notes_changed": old.get("notes", "") != new.get("notes", ""), "before_notes": old.get("notes", ""), "after_notes": new.get("notes", ""), "shape_count_before": old["shape_count"], "shape_count_after": new["shape_count"], "targeted_shape_ids": sorted(x for x in target_ids if x is not None), "intended_change": index in edited_slides, "modified_non_target_shape_ids": sorted(modified_non_targets), "removed_non_target_shape_ids": removed_non_targets, "unexpected_added_shape_ids": unexpected_additions, "non_target_notes_changed": non_target_notes_changed, "non_target_content_preserved": preserved})
     source_masters = {str(m.part.partname) for m in prs.slide_masters}
     slide_layout_records = []
     for i, slide in enumerate(prs.slides, 1):
@@ -672,10 +699,10 @@ def apply_edit_plan(plan: Dict[str, Any], input_dir: Path, work_dir: Path, out_d
             "slide": i, "layout": slide.slide_layout.name, "layout_partname": str(slide.slide_layout.part.partname),
             "master_partname": str(slide.slide_layout.slide_master.part.partname),
             "target_master_matched": str(slide.slide_layout.slide_master.part.partname) in source_masters,
-            "estimated_text_fits": all(fit_checks), "notes_present": bool(norm(slide.notes_slide.notes_text_frame.text)),
+            "estimated_text_fits": all(fit_checks), "notes_present": bool(existing_notes(slide)),
         })
     layout_audit = {"slides": slide_layout_records, "all_target_masters_matched": all(s["target_master_matched"] for s in slide_layout_records), "all_text_estimates_fit": all(s["estimated_text_fits"] for s in slide_layout_records)}
-    return target, layout_audit, evidence_records, [{"case_id": source_index.get("case_id"), "source_sha256": before["sha256"], "output_sha256": sha(target), "changes": changes, "slide_diff": diffs, "non_target_policy": "Only listed slides and shapes are edited; source deck remains unchanged for rollback."}]
+    return target, layout_audit, evidence_records, [{"case_id": source_index.get("case_id"), "source_sha256": before["sha256"], "output_sha256": sha(target), "changes": changes, "slide_diff": diffs, "non_target_policy": "Explicit selectors must match exactly; non-target shape XML and notes are unchanged; no implicit notes are created.", "all_non_target_content_preserved": all(d["non_target_content_preserved"] for d in diffs)}]
 
 
 def _text_coverage(expected: str, rendered: str) -> float:
@@ -747,6 +774,7 @@ def render_presentation(pptx: Path, out_dir: Path) -> Dict[str, Any]:
 def finalize_result(mode: str, input_dir: Path, work_dir: Path, out_dir: Path, source_index: Dict[str, Any], artifacts: Dict[str, Path], evidence: List[Dict[str, Any]], layout_audit: Dict[str, Any], render: Dict[str, Any], extra: Dict[str, Any] | None = None) -> Dict[str, Any]:
     case = read_json(input_dir / "case.json")
     result = init_result(case)
+    result["mode"] = mode
     mirror_contract_outputs(result, case, out_dir, artifacts)
     result["presentation"] = "presentation.pptx"
     result["evidence_map"] = "evidence_map.json"
@@ -834,13 +862,14 @@ def run_build(mode: str, input_dir: Path, work_dir: Path, out_dir: Path, plan_pa
     if render.get("rendered"):
         artifacts["presentation.pdf"] = out_dir / "presentation.pdf"
     result = finalize_result(result_mode, input_dir, work_dir, out_dir, source_index, artifacts, evidence, layout_audit, render, {"version_record": "version_record.json", "rollback_artifact": rollback_artifact})
-    print(json.dumps({"status": result["status"], "case_id": result["case_id"], "mode": mode, "slides": len(Presentation(pptx).slides), "rendered": render.get("rendered")}, ensure_ascii=False))
+    print(json.dumps({"status": result["status"], "case_id": result["case_id"], "mode": result_mode, "slides": len(Presentation(pptx).slides), "rendered": render.get("rendered")}, ensure_ascii=False))
     return 0
 
 
 def run_validate(mode: str, input_dir: Path, work_dir: Path, out_dir: Path) -> int:
     case = read_json(input_dir / "case.json")
     result = read_json(out_dir / "result.json")
+    mode = str(result.get("mode") or mode)
     errors: List[str] = []
     warnings: List[str] = []
     if result.get("case_id") != case.get("case_id", case.get("id", "unknown_case")):
@@ -873,9 +902,18 @@ def run_validate(mode: str, input_dir: Path, work_dir: Path, out_dir: Path) -> i
         errors.append("one or more slides lack verified source evidence")
     if any(not e.get("quote_verified") for e in evidence.get("evidence", [])):
         errors.append("evidence quote/locator verification failed")
+    edit_diff = read_json(out_dir / "slide_diff.json") if mode == "edit" and (out_dir / "slide_diff.json").is_file() else {}
+    edited_slide_numbers = {int(change.get("slide")) for change in edit_diff.get("changes", []) if change.get("slide") is not None}
+    if mode == "edit":
+        if not edit_diff:
+            errors.append("slide_diff.json missing for edit mode")
+        elif not edit_diff.get("all_non_target_content_preserved"):
+            errors.append("non-target shape XML, shape membership or notes changed")
     if prs is not None:
         for index, slide in enumerate(prs.slides, 1):
-            notes = norm(slide.notes_slide.notes_text_frame.text)
+            if mode == "edit" and index not in edited_slide_numbers:
+                continue
+            notes = existing_notes(slide)
             if not notes:
                 errors.append(f"slide {index} lacks speaker notes")
             if notes and notes == norm(" ".join(slide_texts(slide))):

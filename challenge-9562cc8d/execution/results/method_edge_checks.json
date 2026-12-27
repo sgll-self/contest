@@ -5,6 +5,12 @@
     "zero_x_fit_honest": true,
     "invalid_time_not_row_index": true,
     "numeric_class_not_self_outcome": true,
+    "missing_groups_excluded_across_chart_types": true,
+    "dense_scatter_overplotting_reduced": true,
+    "unsupported_chart_rejected": true,
+    "incomplete_chart_rejected": true,
+    "wide_csv_data_loss_refused": true,
+    "source_tamper_rejected": true,
     "executable_replay_identical": true,
     "tampered_png_rejected": true
   }

@@ -8,7 +8,7 @@
   "workorder_used": true,
   "python_version": "3.12.14",
   "cleaned_data_sha256": "95de2a1da5099418ef374d90b03ed8edf59a43773beb66951b19fa6fdfdf34b2",
-  "quality_report_sha256": "f0e3a5ac5361a490bb015974d89da6457c878c3ea371ac52f6b6a0fcad56eb30",
+  "quality_report_sha256": "c61fec5662559ce1d9d948478a1947b9b7c2324896fa5e7d3bc379e3847a9efd",
   "replay_arguments": [
     "--source",
     "dirty_samples.csv"

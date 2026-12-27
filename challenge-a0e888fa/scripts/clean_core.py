@@ -110,8 +110,16 @@ def load_table(path: Path) -> Tuple[List[str], List[Dict[str, str]], Dict[str, A
     if not all_rows:
         return [], [], meta
     cols = [c.strip() for c in all_rows[0]]
+    duplicate_headers = sorted(name for name, count in Counter(cols).items() if name and count > 1)
+    if duplicate_headers or any(not name for name in cols):
+        raise ValueError(f"CSV header has duplicate/empty field names: duplicates={duplicate_headers}, empty_positions={[i + 1 for i, name in enumerate(cols) if not name]}")
     rows = []
-    for raw_row in all_rows[1:]:
+    meta["padded_short_rows"] = []
+    for row_number, raw_row in enumerate(all_rows[1:], 2):
+        if len(raw_row) > len(cols):
+            raise ValueError(f"CSV row {row_number} has {len(raw_row)} cells but header has {len(cols)}; refusing to discard trailing scientific values")
+        if len(raw_row) < len(cols):
+            meta["padded_short_rows"].append(row_number)
         padded = raw_row + [""] * max(0, len(cols) - len(raw_row))
         rows.append({cols[i]: padded[i] for i in range(len(cols))})
     return cols, rows, meta
@@ -222,6 +230,7 @@ def clean_dataset(
 
     for idx, raw_row in enumerate(rows):
         row_out: Dict[str, Any] = {"_source_row": idx + 1, "_qc_flags": []}
+        row_unmapped_unit = False
         row_unit_val = raw_row.get(row_unit_col, "").strip() if row_unit_col else ""
         for orig_c in cols:
             c = rename_map[orig_c]
@@ -261,6 +270,7 @@ def clean_dataset(
                                 "before": f"{val} {src_unit}", "after": f"{final_val} {target_unit}", "reason": rule_desc,
                             })
                         else:
+                            row_unmapped_unit = True
                             row_out["_qc_flags"].append(f"{c}:unmapped_unit")
                     elif trimmed != str(final_val) and cls == "valid_numeric":
                         change_records.append({
@@ -299,7 +309,7 @@ def clean_dataset(
         # dictionary declares one target unit, normalize that metadata as well.
         # Otherwise 12.5 mg/L and 12500 ug/L remain falsely labelled as
         # different after their values have both been converted to mg/L.
-        if row_unit_col:
+        if row_unit_col and not row_unmapped_unit:
             target_units = {
                 str(spec.get("target_unit")) for spec in col_specs.values()
                 if isinstance(spec, dict) and spec.get("target_unit")

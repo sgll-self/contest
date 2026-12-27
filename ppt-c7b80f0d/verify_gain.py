@@ -12,9 +12,9 @@ def main() -> int:
     layout = json.loads((results / "layout_audit.json").read_text(encoding="utf-8"))
     checks = {
         "six_editable_slides": m["six_slide_story"],
-        "page_evidence_verified": m["all_evidence_quotes_verified"] and len(evidence["evidence"]) == 6,
+        "page_evidence_verified": m["all_evidence_quotes_verified"] and len(evidence["evidence"]) == 6 and m["missing_page_rejected"] and m["ambiguous_source_rejected"],
         "speaker_notes": m["all_notes_present"],
-        "real_template_layouts": layout["all_target_masters_matched"],
+        "real_template_layouts": layout["all_target_masters_matched"] and m["all_template_body_placeholders_inherited"],
         "text_fit": layout["all_text_estimates_fit"],
         "figure_not_distorted": m["source_figure_aspect_preserved"],
         "honest_rendering": m["honest_rendering_status"],

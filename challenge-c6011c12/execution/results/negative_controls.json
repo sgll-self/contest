@@ -2,5 +2,6 @@
   "passed": true,
   "missing_svg_exit": 2,
   "missing_required_exit": 2,
-  "tampered_validate_exit": 2
+  "tampered_validate_exit": 2,
+  "tspan_tamper_validate_exit": 2
 }

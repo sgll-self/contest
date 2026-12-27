@@ -91,7 +91,40 @@ def main() -> int:
         class_spec = select_chart_spec(["class", "feature"], class_rows)
         numeric_class_ok = class_spec["chart_type"] == "box_jitter" and class_spec["group_col"] == "class" and class_spec["y_col"] == "feature" and "class" not in class_spec["numeric_columns"]
 
-        method_edges = {"student_t_ci_and_n1": ci_ok, "zero_x_fit_honest": zero_x_ok, "invalid_time_not_row_index": time_ok, "numeric_class_not_self_outcome": numeric_class_ok}
+        missing_group_box = render_chart(["g", "y"], [{"g": "A", "y": "1"}, {"g": "A", "y": "3"}, {"g": "B", "y": "5"}, {"g": "NA", "y": "99"}, {"g": "", "y": "100"}], {"chart_type": "box_jitter", "group_col": "g", "y_col": "y"}, t / "missing_group_box")
+        missing_group_scatter = render_chart(["x", "y", "g"], [{"x": "1", "y": "2", "g": "A"}, {"x": "2", "y": "4", "g": "A"}, {"x": "3", "y": "6", "g": "B"}, {"x": "4", "y": "99", "g": "NA"}, {"x": "5", "y": "100", "g": ""}], {"chart_type": "scatter_regression", "x_col": "x", "y_col": "y", "group_col": "g"}, t / "missing_group_scatter")
+        missing_group_time = render_chart(["date", "y", "g"], [{"date": "2024-01-01", "y": "2", "g": "A"}, {"date": "2024-01-02", "y": "4", "g": "A"}, {"date": "2024-01-03", "y": "6", "g": "B"}, {"date": "2024-01-04", "y": "99", "g": "NA"}, {"date": "2024-01-05", "y": "100", "g": ""}], {"chart_type": "time_series", "x_col": "date", "y_col": "y", "group_col": "g"}, t / "missing_group_time")
+        missing_groups_ok = all(a["plotted_observations"] == 3 and a.get("excluded_missing_group_rows") == 2 and any("missing/sentinel group" in item for item in a["limitations"]) for a in (missing_group_box, missing_group_scatter, missing_group_time)) and "NA" not in missing_group_box["plotted_stats"] and "NA" not in missing_group_time["plotted_stats"]
+        dense_rows = [{"x": str(i % 40), "y": str((i * 7 % 41) + 0.01 * i)} for i in range(400)]
+        dense_audit = render_chart(["x", "y"], dense_rows, {"chart_type": "scatter_regression", "x_col": "x", "y_col": "y", "group_col": None}, t / "dense_scatter")
+        dense_style_ok = dense_audit["plotted_observations"] == 400 and dense_audit["plotted_stats"]["display_style"]["point_size"] < 32 and dense_audit["plotted_stats"]["display_style"]["alpha"] < 0.85 and "overplotting_mitigation" in dense_audit
+        unsupported_rejected = incomplete_rejected = False
+        try:
+            select_chart_spec(["g", "y"], [{"g": "A", "y": "1"}], chart_type="pie")
+        except ValueError:
+            unsupported_rejected = True
+        try:
+            select_chart_spec(["y"], [{"y": "1"}, {"y": "2"}], chart_type="box_jitter")
+        except ValueError:
+            incomplete_rejected = True
+
+        wide_dir = t / "wide"
+        wide_dir.mkdir()
+        write_json(wide_dir / "case.json", {"case_id": "wide-data-loss", "chart_type": "scatter_regression", "x_col": "x", "y_col": "y"})
+        (wide_dir / "wide.csv").write_text("x,y\n1,2,99\n2,4,100\n", encoding="utf-8")
+        wide_rc = wf_main(["plot", "--input", str(wide_dir), "--work", str(t / "wwide"), "--out", str(t / "owide")])
+        wide_ok = wide_rc == 2 and read_json(t / "owide" / "result.json")["status"] == "failed" and not (t / "owide" / "figure.png").exists()
+
+        source_tamper = t / "source_tamper"
+        shutil.copytree(examples, source_tamper)
+        with (source_tamper / "viz_groups.csv").open("a", encoding="utf-8") as fh:
+            fh.write("tampered,999\n")
+        source_tamper_rc = wf_main(["validate", "--input", str(source_tamper), "--out", str(o1)])
+        source_tamper_ok = source_tamper_rc == 2 and any("source data hash" in error for error in read_json(o1 / "validation.json")["errors"])
+        # Restore the main validation artifact after the intentional source-tamper check.
+        assert wf_main(["validate", "--input", str(examples), "--out", str(o1)]) == 0
+
+        method_edges = {"student_t_ci_and_n1": ci_ok, "zero_x_fit_honest": zero_x_ok, "invalid_time_not_row_index": time_ok, "numeric_class_not_self_outcome": numeric_class_ok, "missing_groups_excluded_across_chart_types": missing_groups_ok, "dense_scatter_overplotting_reduced": dense_style_ok, "unsupported_chart_rejected": unsupported_rejected, "incomplete_chart_rejected": incomplete_rejected, "wide_csv_data_loss_refused": wide_ok, "source_tamper_rejected": source_tamper_ok}
 
         replay_env = os.environ.copy()
         replay_env["SKILL_ROOT"] = str(ROOT)

@@ -9,6 +9,9 @@
     "preview_aspect_verified": true,
     "generated_replacement_replay_identical": true,
     "tampered_svg_rejected": true,
-    "missing_required_figure_fails": true
+    "missing_required_figure_fails": true,
+    "viewbox_only_preview_preserves_canvas": true,
+    "equivalent_identity_color_maps_are_noops": true,
+    "tspan_position_tamper_detected": true
   }
 }

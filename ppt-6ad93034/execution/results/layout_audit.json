@@ -7,7 +7,7 @@
       "master_partname": "/ppt/slideMasters/slideMaster1.xml",
       "target_master_matched": true,
       "estimated_text_fits": true,
-      "notes_present": true
+      "notes_present": false
     },
     {
       "slide": 2,
@@ -25,7 +25,7 @@
       "master_partname": "/ppt/slideMasters/slideMaster1.xml",
       "target_master_matched": true,
       "estimated_text_fits": true,
-      "notes_present": true
+      "notes_present": false
     }
   ],
   "all_target_masters_matched": true,

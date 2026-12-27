@@ -62,6 +62,7 @@ Validation independently reads the cleaned CSV, checks row/null counts, field re
 
 - Empty or unreadable table -> writes `status: "partial"` with explanation in `uncertainty`.
 - Repeated measurements of one sample are retained unless the workorder declares a complete unique key. Exact duplicates may be removed; conflicting duplicate keys are retained and flagged by default. A conflicting row is dropped only when `duplicate_conflict_action` explicitly authorizes it.
-- Unmapped unit pairs -> preserve the original value, mark `unmapped_unit`, never guess conversion factors, and keep `status: "partial"`. Invalid dates likewise remain unchanged and flagged rather than being replaced by a guessed date.
+- Unmapped unit pairs -> preserve the original value **and row-level unit metadata**, mark `unmapped_unit`, never guess conversion factors, and keep `status: "partial"`. A failed conversion must never relabel the value with the target unit. Invalid dates likewise remain unchanged and flagged rather than being replaced by a guessed date.
+- Reject duplicate/empty CSV headers and rows wider than the header instead of silently dropping cells. Short rows may be padded only as classified missing values and must be listed in metadata/uncertainty. Structural failures write a contract-compliant `failed` result and no fabricated cleaned table.
 - A missing data dictionary, decode replacements or retained conflicting primary keys also preclude unqualified success. Statistical/physical outliers are flagged and retained for domain review; flagging alone is not evidence that a value is erroneous.
 - Numeric zero is a valid key/value. Incomplete keys cannot establish duplicate identity. Do not treat `0` as an absent key through truth-value coercion.

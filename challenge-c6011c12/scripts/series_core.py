@@ -13,8 +13,8 @@ from typing import Any, Dict, Iterable, List, Tuple
 from xml.etree import ElementTree as ET
 
 SVG_NS = "http://www.w3.org/2000/svg"
-DRAWING_TAGS = {"g", "path", "rect", "circle", "ellipse", "line", "polyline", "polygon", "text", "use", "image"}
-GEOMETRY_ATTRS = {"id", "class", "d", "x", "y", "x1", "x2", "y1", "y2", "cx", "cy", "r", "rx", "ry", "points", "width", "height", "transform", "href", "viewBox", "marker-start", "marker-mid", "marker-end", "clip-path", "mask"}
+DRAWING_TAGS = {"g", "path", "rect", "circle", "ellipse", "line", "polyline", "polygon", "text", "tspan", "textPath", "use", "image", "marker", "clipPath", "mask", "pattern", "linearGradient", "radialGradient", "stop"}
+GEOMETRY_ATTRS = {"id", "class", "d", "x", "y", "dx", "dy", "x1", "x2", "y1", "y2", "cx", "cy", "r", "rx", "ry", "fx", "fy", "points", "width", "height", "transform", "href", "viewBox", "rotate", "textLength", "lengthAdjust", "offset", "gradientUnits", "gradientTransform", "patternUnits", "patternTransform", "spreadMethod", "markerWidth", "markerHeight", "refX", "refY", "orient", "markerUnits", "marker-start", "marker-mid", "marker-end", "clip-path", "mask"}
 
 
 def local(tag: str) -> str:
@@ -90,6 +90,8 @@ def color_token(value: str) -> str:
     token = re.sub(r"\s+", "", value.strip().lower())
     if re.fullmatch(r"#[0-9a-f]{3}", token):
         token = "#" + "".join(ch * 2 for ch in token[1:])
+    if re.fullmatch(r"#[0-9a-f]{4}", token):
+        token = "#" + "".join(ch * 2 for ch in token[1:])
     rgb = re.fullmatch(r"rgb\((\d{1,3}),(\d{1,3}),(\d{1,3})\)", token)
     if rgb and all(int(v) <= 255 for v in rgb.groups()):
         token = "#" + "".join(f"{int(v):02x}" for v in rgb.groups())
@@ -134,11 +136,22 @@ def map_css_colors(css: str, color_map: Dict[str, str]) -> Tuple[str, int]:
     return CSS_COLOR_RE.sub(replace, css), changes
 
 
+def normalized_color_map(config: Dict[str, Any]) -> Dict[str, str]:
+    result = {}
+    for key, value in (config.get("color_map") or {}).items():
+        token = color_token(str(key))
+        # Identity/equivalent mappings are intentional no-ops, not evidence that
+        # an old color remains after processing.
+        if color_token(str(value)) != token:
+            result[token] = str(value)
+    return result
+
+
 def apply_style(root: ET.Element, config: Dict[str, Any]) -> Dict[str, int]:
     changes = Counter()
     font = config.get("font_family")
     stroke_width = config.get("stroke_width")
-    color_map = {color_token(str(k)): str(v) for k, v in (config.get("color_map") or {}).items()}
+    color_map = normalized_color_map(config)
     for el in root.iter():
         tag = local(el.tag)
         if tag == "style":
@@ -179,7 +192,7 @@ def apply_style(root: ET.Element, config: Dict[str, Any]) -> Dict[str, int]:
 
 
 def remaining_mapped_colors(root: ET.Element, config: Dict[str, Any]) -> List[str]:
-    color_map = {color_token(str(k)): str(v) for k, v in (config.get("color_map") or {}).items()}
+    color_map = normalized_color_map(config)
     remaining: set[str] = set()
     for el in root.iter():
         for attr in ("fill", "stroke"):
@@ -213,9 +226,28 @@ def render_svg(svg: Path, png: Path, dpi: int = 160) -> Dict[str, Any]:
     errors = []
     try:
         import cairosvg
-        cairosvg.svg2png(url=str(svg), write_to=str(png), dpi=dpi, scale=max(1.0, dpi / 96.0))
+        scale = max(1.0, dpi / 96.0)
+        options: Dict[str, Any] = {"dpi": dpi, "scale": scale}
+        root = ET.parse(svg).getroot()
+        numeric_width = re.fullmatch(r"\s*([0-9]+(?:\.[0-9]+)?)(?:px)?\s*", root.attrib.get("width", ""))
+        numeric_height = re.fullmatch(r"\s*([0-9]+(?:\.[0-9]+)?)(?:px)?\s*", root.attrib.get("height", ""))
+        base_width = base_height = None
+        if numeric_width and numeric_height:
+            base_width, base_height = float(numeric_width.group(1)), float(numeric_height.group(1))
+        else:
+            view = root.attrib.get("viewBox", "").replace(",", " ").split()
+            if len(view) == 4 and float(view[2]) > 0 and float(view[3]) > 0:
+                # Without explicit output dimensions CairoSVG may use its
+                # default 300x150 surface for a viewBox-only SVG, changing the
+                # scientific canvas aspect even though the SVG is unchanged.
+                base_width, base_height = float(view[2]), float(view[3])
+        if base_width and base_height:
+            options.pop("scale")
+            options["output_width"] = max(1, round(base_width * scale))
+            options["output_height"] = max(1, round(base_height * scale))
+        cairosvg.svg2png(url=str(svg), write_to=str(png), **options)
         if png.is_file() and png.stat().st_size:
-            return {"rendered": True, "renderer": "cairosvg", "dpi": dpi, "font_fidelity": "Cairo/CSS font stack applied; visual inspection still required"}
+            return {"rendered": True, "renderer": "cairosvg", "dpi": dpi, "output_width": options.get("output_width"), "output_height": options.get("output_height"), "font_fidelity": "Cairo/CSS font stack applied; visual inspection still required"}
     except Exception as exc:
         errors.append(f"cairosvg: {type(exc).__name__}: {exc}")
     try:
@@ -239,6 +271,16 @@ def render_svg(svg: Path, png: Path, dpi: int = 160) -> Dict[str, Any]:
             return {"rendered": True, "renderer": command, "dpi": dpi}
         errors.append(f"{command}: exit {proc.returncode}: {proc.stderr[-300:]}")
     return {"rendered": False, "renderer": None, "limitations": errors}
+
+
+def finalize_preview(png: Path, dpi: int) -> None:
+    """Composite transparent previews on white without changing the SVG artwork."""
+    from PIL import Image
+    with Image.open(png) as source:
+        rgba = source.convert("RGBA")
+        background = Image.new("RGBA", source.size, (255, 255, 255, 255))
+        preview = Image.alpha_composite(background, rgba).convert("RGB")
+        preview.save(png, format="PNG", dpi=(dpi, dpi))
 
 
 def load_style(input_dir: Path, work_dir: Path, files: Iterable[Path], explicit: Path | None = None) -> Dict[str, Any]:
@@ -292,6 +334,8 @@ def unify_files(svg_files: List[Path], input_dir: Path, work_dir: Path, out_dir:
         ET.ElementTree(root).write(target, encoding="utf-8", xml_declaration=True)
         render = render_svg(target, out_dir / f"{Path(name).stem}.png")
         if render["rendered"]:
+            finalize_preview(out_dir / f"{Path(name).stem}.png", dpi=int(render.get("dpi") or 160))
+            render["preview_background"] = "white inspection surface; SVG background remains unchanged"
             from PIL import Image
             with Image.open(out_dir / f"{Path(name).stem}.png") as preview:
                 render["width_px"], render["height_px"] = preview.size

@@ -1,7 +1,7 @@
 {
   "case_id": "synthetic-ppt-edit-demo",
-  "source_sha256": "80e213796ca4a306c9a7de63a84f636acd33b7b508364388972e33174d9eb2fc",
-  "output_sha256": "a68110af9d3efd5fcf2eafbf2de437df6be9777ae379f979383b7f1e897556d8",
+  "source_sha256": "b8f2658f9756858bbabd4b31272a5b4e4a1c412c687c838c51dcf03cd571e3b0",
+  "output_sha256": "f9c76ffba3786ccac153f21006da51bc3ebdac6034a0f6cc520976253f7a2f3e",
   "changes": [
     {
       "slide": 2,
@@ -16,7 +16,7 @@
           "quote": "Control: 42 +/- 4 arbitrary units; nanozyme: 25 +/- 3 arbitrary units; n=6 simulated samples per group."
         }
       ],
-      "rollback": "Restore source deck SHA256 80e213796ca4a306c9a7de63a84f636acd33b7b508364388972e33174d9eb2fc or reverse this recorded edit."
+      "rollback": "Restore source deck SHA256 b8f2658f9756858bbabd4b31272a5b4e4a1c412c687c838c51dcf03cd571e3b0 or reverse this recorded edit."
     },
     {
       "slide": 2,
@@ -31,7 +31,7 @@
           "quote": "Control: 42 +/- 4 arbitrary units; nanozyme: 25 +/- 3 arbitrary units; n=6 simulated samples per group."
         }
       ],
-      "rollback": "Restore source deck SHA256 80e213796ca4a306c9a7de63a84f636acd33b7b508364388972e33174d9eb2fc or reverse this recorded edit."
+      "rollback": "Restore source deck SHA256 b8f2658f9756858bbabd4b31272a5b4e4a1c412c687c838c51dcf03cd571e3b0 or reverse this recorded edit."
     },
     {
       "slide": 2,
@@ -46,7 +46,7 @@
           "quote": "Control: 42 +/- 4 arbitrary units; nanozyme: 25 +/- 3 arbitrary units; n=6 simulated samples per group."
         }
       ],
-      "rollback": "Restore source deck SHA256 80e213796ca4a306c9a7de63a84f636acd33b7b508364388972e33174d9eb2fc or reverse this recorded edit."
+      "rollback": "Restore source deck SHA256 b8f2658f9756858bbabd4b31272a5b4e4a1c412c687c838c51dcf03cd571e3b0 or reverse this recorded edit."
     }
   ],
   "slide_diff": [
@@ -61,10 +61,18 @@
         "Synthetic Nanozyme Study",
         "Demonstration only; no physical experiment was performed."
       ],
+      "notes_changed": false,
+      "before_notes": "",
+      "after_notes": "",
       "shape_count_before": 2,
       "shape_count_after": 2,
       "targeted_shape_ids": [],
-      "intended_change": false
+      "intended_change": false,
+      "modified_non_target_shape_ids": [],
+      "removed_non_target_shape_ids": [],
+      "unexpected_added_shape_ids": [],
+      "non_target_notes_changed": false,
+      "non_target_content_preserved": true
     },
     {
       "slide": 2,
@@ -77,13 +85,21 @@
         "Simulated oxidative stress was lower in the nanozyme group",
         "Control: 42 +/- 4; nanozyme: 25 +/- 3 arbitrary units (n=6 simulated samples per group)."
       ],
+      "notes_changed": true,
+      "before_notes": "",
+      "after_notes": "Emphasize that both groups contain simulated observations; if asked about effect size, calculate from the cited values rather than introducing biological interpretation.",
       "shape_count_before": 2,
       "shape_count_after": 2,
       "targeted_shape_ids": [
         2,
         3
       ],
-      "intended_change": true
+      "intended_change": true,
+      "modified_non_target_shape_ids": [],
+      "removed_non_target_shape_ids": [],
+      "unexpected_added_shape_ids": [],
+      "non_target_notes_changed": false,
+      "non_target_content_preserved": true
     },
     {
       "slide": 3,
@@ -96,11 +112,20 @@
         "Limitations",
         "No physical experiment was performed; do not infer biological efficacy."
       ],
+      "notes_changed": false,
+      "before_notes": "",
+      "after_notes": "",
       "shape_count_before": 2,
       "shape_count_after": 2,
       "targeted_shape_ids": [],
-      "intended_change": false
+      "intended_change": false,
+      "modified_non_target_shape_ids": [],
+      "removed_non_target_shape_ids": [],
+      "unexpected_added_shape_ids": [],
+      "non_target_notes_changed": false,
+      "non_target_content_preserved": true
     }
   ],
-  "non_target_policy": "Only listed slides and shapes are edited; source deck remains unchanged for rollback."
+  "non_target_policy": "Explicit selectors must match exactly; non-target shape XML and notes are unchanged; no implicit notes are created.",
+  "all_non_target_content_preserved": true
 }

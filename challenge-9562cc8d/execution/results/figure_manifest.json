@@ -43,8 +43,8 @@
   "matplotlib_version": "3.11.2",
   "artifact_sha256": {
     "figure.png": "f103730d125f1f8b903526aab861d7a126cb9ccb6101e68121eba7710f5fd1b4",
-    "figure.svg": "e754b3c3a17b6d801dc339499a10f6ddac3cc1740e69a55230b0e9273dc19d4b",
-    "figure.pdf": "be4639f5edfe994147b04444de8a55ff7479874d397d08fa96de4bdaf39ea4f0",
+    "figure.svg": "3850ee7cd172c5efd192fb76baa5f2cd605931b3d2f6ff4e8597819d54be66b0",
+    "figure.pdf": "9e7a2a0e2125810fb206a755d8df9daf083300bf737afe189f9f2741b55087fe",
     "chart_audit.json": "306e1325c5df64e65da2c80a8abe66bf905117d7596d531d29d28c00e8ae8718"
   }
 }

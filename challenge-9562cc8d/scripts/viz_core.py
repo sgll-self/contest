@@ -24,6 +24,7 @@ MARKERS = ["o", "s", "^", "D", "v", "P", "X", "*"]
 LINESTYLES = ["-", "--", "-.", ":"]
 MISSING_TOKENS = {"", "na", "n/a", "nan", "null", "none", "--", "---", "nd", "bdl", "missing", "."}
 SENTINELS = {-999.0, -9999.0, 9999.0, 99999.0}
+SUPPORTED_CHARTS = {"box_jitter", "scatter_regression", "time_series", "category_bar", "correlation_heatmap"}
 
 
 def load_tabular(path: Path) -> Tuple[List[str], List[Dict[str, str]], Dict[str, Any]]:
@@ -53,7 +54,13 @@ def load_tabular(path: Path) -> Tuple[List[str], List[Dict[str, str]], Dict[str,
     if not all_rows:
         return [], [], {"source": path.name}
     cols = [c.strip() for c in all_rows[0]]
-    rows = [{cols[i]: (r[i] if i < len(r) else "") for i in range(len(cols))} for r in all_rows[1:]]
+    if any(not c for c in cols) or len(set(cols)) != len(cols):
+        raise ValueError("CSV/TSV header contains empty or duplicate fields; refusing ambiguous visualization input")
+    rows = []
+    for row_number, row in enumerate(all_rows[1:], 2):
+        if len(row) > len(cols):
+            raise ValueError(f"Delimited row {row_number} has more cells than the header; refusing to discard scientific values")
+        rows.append({cols[i]: (row[i] if i < len(row) else "") for i in range(len(cols))})
     return cols, rows, {"source": path.name}
 
 
@@ -120,6 +127,8 @@ def select_chart_spec(
     y_col: Optional[str] = None,
     chart_type: Optional[str] = None,
 ) -> Dict[str, Any]:
+    if chart_type is not None and chart_type not in SUPPORTED_CHARTS:
+        raise ValueError(f"Unsupported chart_type `{chart_type}`; choose one of {sorted(SUPPORTED_CHARTS)}")
     num_cols: List[str] = []
     cat_cols: List[str] = []
     time_cols: List[str] = []
@@ -203,6 +212,29 @@ def select_chart_spec(
         rationale = f"Categorical frequency comparison for `{g_cand}` using zero-baselined bar lengths."
         rejected = [{"chart": "pie_chart", "reason": "Linear bar length enables more accurate visual comparison than sector angles."}]
 
+    if selected == "scatter_regression":
+        if x_col is None and y_col is None and len(num_cols) >= 2:
+            x_col, y_col = num_cols[0], num_cols[1]
+        elif x_col is not None and y_col is None:
+            y_col = next((c for c in num_cols if c != x_col), None)
+        elif y_col is not None and x_col is None:
+            x_col = next((c for c in num_cols if c != y_col), None)
+        if not x_col or not y_col or x_col == y_col or x_col not in num_cols or y_col not in num_cols:
+            raise ValueError("scatter_regression requires two distinct numeric x/y fields")
+    elif selected == "time_series":
+        x_col = x_col or (time_cols[0] if time_cols else num_cols[0] if num_cols else None)
+        y_col = y_col or next((c for c in num_cols if c != x_col), None)
+        if not x_col or not y_col or x_col == y_col or y_col not in num_cols:
+            raise ValueError("time_series requires an ordered numeric/ISO x field and a distinct numeric y field")
+    elif selected == "box_jitter":
+        y_col = y_col or (num_cols[0] if num_cols else None)
+        if not g_cand or not y_col or y_col not in num_cols:
+            raise ValueError("box_jitter requires a grouping field and a numeric y field")
+    elif selected == "category_bar":
+        if y_col:
+            raise ValueError("category_bar encodes exact category counts and cannot silently substitute a requested numeric y outcome; omit y_col or choose a distribution chart")
+        g_cand = g_cand or (cat_cols[0] if cat_cols else cols[0])
+
     return {
         "chart_type": selected,
         "group_col": g_cand,
@@ -214,6 +246,13 @@ def select_chart_spec(
         "rationale": rationale,
         "rejected_alternatives": rejected,
     }
+
+
+def scatter_display_style(n: int) -> Tuple[float, float]:
+    if n <= 200:
+        return 32.0, 0.85
+    scale = math.sqrt(200.0 / n)
+    return max(12.0, 32.0 * scale), max(0.25, 0.85 * scale)
 
 
 def render_chart(
@@ -250,11 +289,18 @@ def render_chart(
     if ctype == "box_jitter" and spec["group_col"] and spec["y_col"]:
         gcol, ycol = spec["group_col"], spec["y_col"]
         buckets: Dict[str, List[float]] = defaultdict(list)
+        excluded_missing_group = 0
         for r in rows:
             gv = r.get(gcol, "").strip()
             yv = parse_float(r.get(ycol, ""))
-            if gv.lower() not in MISSING_TOKENS and yv is not None:
-                buckets[gv].append(yv)
+            if yv is None:
+                continue
+            if gv.lower() in MISSING_TOKENS:
+                excluded_missing_group += 1
+                continue
+            buckets[gv].append(yv)
+        if excluded_missing_group:
+            special_audit["excluded_missing_group_rows"] = excluded_missing_group
         labels = list(buckets.keys())
         data = [buckets[k] for k in labels]
         plotted_n = sum(len(d) for d in data)
@@ -337,16 +383,30 @@ def render_chart(
 
     elif ctype == "scatter_regression" and spec["x_col"] and spec["y_col"]:
         xc, yc = spec["x_col"], spec["y_col"]
-        pts = [(parse_float(r.get(xc, "")), parse_float(r.get(yc, "")), r.get(spec["group_col"], "").strip() if spec.get("group_col") else "All") for r in rows]
-        pts = [(x, y, g or "All") for x, y, g in pts if x is not None and y is not None]
+        pts = []
+        excluded_missing_group = 0
+        for row in rows:
+            x, y = parse_float(row.get(xc, "")), parse_float(row.get(yc, ""))
+            if x is None or y is None:
+                continue
+            group = row.get(spec["group_col"], "").strip() if spec.get("group_col") else "All"
+            if group.lower() in MISSING_TOKENS:
+                excluded_missing_group += 1
+                continue
+            pts.append((x, y, group or "All"))
+        if excluded_missing_group:
+            special_audit["excluded_missing_group_rows"] = excluded_missing_group
         if len(pts) < 2:
             raise ValueError("Insufficient valid pairs for scatter plot")
         plotted_n = len(pts)
         groups = list(dict.fromkeys(g for _, _, g in pts))
+        point_size, point_alpha = scatter_display_style(len(pts))
+        if len(pts) > 200:
+            special_audit["overplotting_mitigation"] = f"N>200: point size={point_size:.3f}, alpha={point_alpha:.3f}; all individual pairs retained"
         for idx, grp in enumerate(groups):
             xs = [x for x, y, g in pts if g == grp]
             ys = [y for x, y, g in pts if g == grp]
-            ax.scatter(xs, ys, color=OKABE_ITO[idx % len(OKABE_ITO)], marker=MARKERS[idx % len(MARKERS)], s=32, alpha=0.85, label=f"{grp} (n={len(xs)})")
+            ax.scatter(xs, ys, color=OKABE_ITO[idx % len(OKABE_ITO)], marker=MARKERS[idx % len(MARKERS)], s=point_size, alpha=point_alpha, label=f"{grp} (n={len(xs)})")
         all_x = np.array([x for x, _, _ in pts], dtype=float)
         all_y = np.array([y for _, y, _ in pts], dtype=float)
         r_val = float(np.corrcoef(all_x, all_y)[0, 1]) if np.std(all_x) > 0 and np.std(all_y) > 0 else None
@@ -371,7 +431,7 @@ def render_chart(
         ax.set_xlabel(f"{xc} ({units[xc]})" if units.get(xc) else xc)
         ax.set_ylabel(f"{yc} ({units[yc]})" if units.get(yc) else yc)
         error_bar_def = "Individual valid pairs; pooled unadjusted OLS only when x varies, with Student-t slope 95% CI when residual df>=1; no imputation"
-        plotted_stats = {"n": plotted_n, "pearson_r": round(r_val, 4) if r_val is not None else None, "fit": fit}
+        plotted_stats = {"n": plotted_n, "pearson_r": round(r_val, 4) if r_val is not None else None, "fit": fit, "display_style": {"point_size": round(point_size, 4), "alpha": round(point_alpha, 4), "large_n_threshold": 200}}
         ax.legend(frameon=False, fontsize=8.5, loc="best")
 
     elif ctype == "time_series" and spec["x_col"] and spec["y_col"]:
@@ -379,6 +439,7 @@ def render_chart(
         gcol = spec.get("group_col")
         buckets_ts: Dict[str, List[Tuple[float, float]]] = defaultdict(list)
         invalid_time = 0
+        excluded_missing_group = 0
         time_kinds: set[str] = set()
         for idx_r, r in enumerate(rows):
             yv = parse_float(r.get(yc, ""))
@@ -390,7 +451,12 @@ def render_chart(
                 continue
             time_kinds.add(time_kind)
             gv = r.get(gcol, "").strip() if gcol else "Series"
+            if gv.lower() in MISSING_TOKENS:
+                excluded_missing_group += 1
+                continue
             buckets_ts[gv or "Series"].append((xv, yv))
+        if excluded_missing_group:
+            special_audit["excluded_missing_group_rows"] = excluded_missing_group
         if len(time_kinds) > 1:
             raise ValueError("Mixed numeric and ISO-date time encodings require explicit normalization before plotting")
         if invalid_time:
@@ -413,7 +479,7 @@ def render_chart(
         error_bar_def = "Observed points connected in sorted, actually parsed numeric/ISO time order; invalid time values are excluded and counted, never replaced by row indices"
         ax.legend(frameon=False, fontsize=8.5, loc="best")
 
-    else:
+    elif ctype == "category_bar":
         gcol = spec["group_col"] or cols[0]
         counts: Dict[str, int] = defaultdict(int)
         for r in rows:
@@ -437,6 +503,8 @@ def render_chart(
             ax.text(b.get_x() + b.get_width() / 2, v + max(vals) * 0.02, str(v), ha="center", va="bottom", fontsize=9)
         plotted_stats = dict(items)
         error_bar_def = "Exact counts from zero baseline"
+    else:
+        raise ValueError(f"Chart type `{ctype}` lacks its required fields; no fallback chart was substituted")
 
     ax.set_title(f"{title} (N={plotted_n})", fontsize=11, pad=10)
     if ctype == "correlation_heatmap":
@@ -496,6 +564,8 @@ def render_chart(
         limitations.append(f"Variables omitted above display limit: {plotted_stats['omitted_variables_over_display_limit']}")
     if special_audit.get("excluded_invalid_time_rows"):
         limitations.append(f"Excluded {special_audit['excluded_invalid_time_rows']} rows with unparseable time values.")
+    if special_audit.get("excluded_missing_group_rows"):
+        limitations.append(f"Excluded {special_audit['excluded_missing_group_rows']} otherwise-valid observations with missing/sentinel group labels; these were not plotted as scientific groups.")
     if ctype == "scatter_regression" and plotted_stats.get("fit", {}).get("status") == "not_fitted_zero_x_variance":
         limitations.append("OLS fit omitted because x has zero variance; scatter points remain available.")
 

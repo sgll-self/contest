@@ -12,11 +12,11 @@
   "resolved_style_sha256": "afdfe7aa56426a38725c4b7d33d59b1abb06ea680189fddb6890a18b8b964f9b",
   "output_sha256": {
     "style_config.json": "afdfe7aa56426a38725c4b7d33d59b1abb06ea680189fddb6890a18b8b964f9b",
-    "asset_mapping.json": "485a0144f9fa110de86c4c715811c246e21f55396946d771aa02cd24893b25de",
-    "series_audit.json": "ac0b413b97bb25c7aeff29a3a5623e813ae037f25aecb26afdbe57431b435037",
+    "asset_mapping.json": "870f1c6769621f5119dc23fcd95cbeddc52b4c034f1e172af11d2de81a39bfe5",
+    "series_audit.json": "79a6f21b5541a036e41cec1357dc2622814eb175d9a31b2950c3ec3ebefd4f94",
     "figure_a.svg": "c2b73c2df221084281d957357788a8025578388be48ea68ca5d68afc1397142b",
-    "figure_a.png": "71d729d6a045624f8ede2907d3e566cd3abc069e7a5a1ec90ca526a9d1533e65",
+    "figure_a.png": "043190012d5d58b572c50a764c9fe1d859c9e2ccfe04656333fd870d48b9da7b",
     "figure_b.svg": "c2b73c2df221084281d957357788a8025578388be48ea68ca5d68afc1397142b",
-    "figure_b.png": "71d729d6a045624f8ede2907d3e566cd3abc069e7a5a1ec90ca526a9d1533e65"
+    "figure_b.png": "043190012d5d58b572c50a764c9fe1d859c9e2ccfe04656333fd870d48b9da7b"
   }
 }

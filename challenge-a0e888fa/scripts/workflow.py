@@ -215,6 +215,8 @@ runpy.run_path(str(entry), run_name="__main__")
         result["uncertainty"].append("No data dictionary was resolved; automatic field semantics require review, so the result is partial.")
     if decode_problem:
         result["uncertainty"].append(f"Text decoding required {meta.get('decode_replacements')} replacement characters; verify the original encoding before downstream use.")
+    if meta.get("padded_short_rows"):
+        result["uncertainty"].append(f"Rows with missing trailing cells were padded as missing and audited: {meta['padded_short_rows']}")
     if unresolved:
         result["uncertainty"].append(f"Unresolved QC issues require review: {json.dumps(unresolved, ensure_ascii=False)}")
     if summary["outlier_flags"]:
@@ -301,7 +303,16 @@ def main(argv: List[str] | None = None) -> int:
             return run_clean(args.input, args.work, args.out, args.source)
         return run_validate(args.input, args.out)
     except Exception as exc:
-        print(json.dumps({"status": "failed", "error": f"{type(exc).__name__}: {exc}"}, ensure_ascii=False))
+        message = f"{type(exc).__name__}: {exc}"
+        try:
+            case = read_json(args.input / "case.json") if (args.input / "case.json").is_file() else {}
+            result = init_result(case)
+            result["status"] = "failed"
+            result["uncertainty"].append(message)
+            write_json(args.out / "result.json", result)
+        except Exception:
+            pass
+        print(json.dumps({"status": "failed", "error": message}, ensure_ascii=False))
         return 2
 
 

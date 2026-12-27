@@ -298,7 +298,7 @@ def choose_layout(prs: Presentation, slide_plan: Dict[str, Any], index: int) -> 
 def body_placeholder(slide: Any) -> Any | None:
     for shape in slide.placeholders:
         try:
-            if shape.placeholder_format.type in {PP_PLACEHOLDER.BODY, PP_PLACEHOLDER.OBJECT, PP_PLACEHOLDER.SUBTITLE, PP_PLACEHOLDER.CONTENT}:
+            if shape.placeholder_format.type in {PP_PLACEHOLDER.BODY, PP_PLACEHOLDER.OBJECT, PP_PLACEHOLDER.SUBTITLE}:
                 return shape
         except Exception:
             continue
@@ -441,22 +441,31 @@ def boxes_overlap(first: List[int], second: List[int]) -> bool:
 
 def verify_evidence(evidence: Dict[str, Any], source_index: Dict[str, Any]) -> bool:
     quote = norm(evidence.get("quote"))
-    if not quote:
-        return False
     source_name = Path(str(evidence.get("source", ""))).name
-    for path_text, entry in source_index.get("sources", {}).items():
-        if source_name and Path(path_text).name != source_name:
-            continue
-        if "pages" in entry:
-            page_number = evidence.get("page")
-            pages = [p for p in entry["pages"] if not page_number or p["page"] == int(page_number)]
-            if any(quote in norm(p.get("text")) for p in pages):
-                return True
-        if "slides" in entry:
-            slide_number = evidence.get("slide")
-            slides = [s for s in entry["slides"] if not slide_number or s["number"] == int(slide_number)]
-            if any(quote in norm(" ".join(s.get("text", []))) for s in slides):
-                return True
+    if not quote or not source_name:
+        return False
+    matches = [(Path(path_text), entry) for path_text, entry in source_index.get("sources", {}).items() if Path(path_text).name == source_name]
+    if len(matches) != 1:
+        return False
+    _, entry = matches[0]
+    if "pages" in entry:
+        page_number = evidence.get("page")
+        if page_number is None:
+            return False
+        try:
+            pages = [p for p in entry["pages"] if p["page"] == int(page_number)]
+        except (TypeError, ValueError):
+            return False
+        return any(quote in norm(p.get("text")) for p in pages)
+    if "slides" in entry:
+        slide_number = evidence.get("slide")
+        if slide_number is None:
+            return False
+        try:
+            slides = [s for s in entry["slides"] if s["number"] == int(slide_number)]
+        except (TypeError, ValueError):
+            return False
+        return any(quote in norm(" ".join(s.get("text", []))) for s in slides)
     return False
 
 

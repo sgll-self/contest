@@ -219,6 +219,12 @@ def run_validate(input_dir: Path, out_dir: Path) -> int:
             errors.append("figure_manifest.json missing")
         else:
             manifest = read_json(manifest_path)
+            source_relative = manifest.get("source")
+            source_path = input_dir / str(source_relative or "")
+            if not source_relative or not source_path.is_file():
+                errors.append("manifest source data missing")
+            elif manifest.get("source_sha256") != sha256_file(source_path):
+                errors.append("source data hash differs from figure manifest")
             for name, expected_hash in manifest.get("artifact_sha256", {}).items():
                 artifact = out_dir / name
                 if not artifact.is_file() or sha256_file(artifact) != expected_hash:
@@ -254,7 +260,16 @@ def main(argv: List[str] | None = None) -> int:
             return run_plot(args.input, args.work, args.out, args.source, args.group_col, args.x_col, args.y_col, args.chart_type)
         return run_validate(args.input, args.out)
     except Exception as exc:
-        print(json.dumps({"status": "failed", "error": f"{type(exc).__name__}: {exc}"}, ensure_ascii=False))
+        message = f"{type(exc).__name__}: {exc}"
+        try:
+            case = read_json(args.input / "case.json") if (args.input / "case.json").is_file() else {}
+            result = init_result(case)
+            result["status"] = "failed"
+            result["uncertainty"].append(message)
+            write_json(args.out / "result.json", result)
+        except Exception:
+            pass
+        print(json.dumps({"status": "failed", "error": message}, ensure_ascii=False))
         return 2
 
 

@@ -2,9 +2,9 @@
 
 ## Existing-deck edits
 
-The plan contains `source_deck` and `edits`. Each edit identifies one slide and, where applicable, one shape. `replace_text` can match exact `before` text; `replace_title` uses the title placeholder; `replace_bullets` selects a body placeholder or named shape; `insert_picture` and `replace_picture` use real images and contain rather than stretch them; `update_notes` changes speaker notes only.
+The plan contains `source_deck` and `edits`. Each edit identifies one slide and, where applicable, one shape. `replace_text` can match exact `before` text; `replace_title` uses the title placeholder; `replace_bullets` selects a body placeholder or named shape; `insert_picture` and `replace_picture` use real images and contain rather than stretch them; `update_notes` changes speaker notes only. Explicit `shape_id`/`shape_name`/`before` selectors are conjunctive and must match exactly one shape; an unmatched selector fails instead of editing the body fallback. Non-target notes are neither written nor implicitly created.
 
-Every content edit requires a verbatim source quote and locator. Outputs include the editable `presentation.pptx`, `slide_diff.json`, evidence and layout audits, and a render report. The source deck remains unchanged. `version_record.json` binds source, plan and output hashes; repeated builds retain the prior PPTX under `versions/` for rollback. The diff is semantic text/shape evidence, not a claim that the visual result was inspected.
+Every content edit requires a verbatim source quote and locator; every edited slide requires explicit non-repetitive notes. Outputs include the editable `presentation.pptx`, `slide_diff.json`, evidence and layout audits, and a render report. The source deck remains unchanged. `version_record.json` binds source, plan and output hashes; repeated builds retain the prior PPTX under `versions/` for rollback. The diff checks non-target shape XML and notes as well as visible text; validation rejects any non-target drift. Actual `result.mode` separates edit and generation contracts. These are structural fidelity checks, not a claim that the visual result was inspected.
 
 ## New decks
 
