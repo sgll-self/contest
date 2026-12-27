@@ -4,7 +4,8 @@ description: >-
   Assumption-checked scientific statistical analysis and interpretation for
   CSV/TSV/JSON/SQLite datasets. Performs descriptive statistics, normality and
   homogeneity-of-variance diagnostics, independent-group Welch/ANOVA or rank tests,
-  design-appropriate effect sizes (Hedges g, Cliff delta, eta squared), 95% CIs,
+  design-appropriate effect sizes (Hedges g, Cliff delta, eta/omega squared,
+  or Kruskal–Wallis epsilon squared matched to the selected test), 95% CIs,
   Holm/BH-FDR multiple-testing corrections, and parity-checked executable reports.
 ---
 
@@ -16,7 +17,7 @@ Official entry root: **`/skills/weekly-skill/SKILL.md`**. Python 3 standard libr
 
 - Read the data dictionary, `/input/case.json`, `/input/task.md`, units, study design and requested outcome before computing. Never infer a causal or paired design from column names. The automated group comparisons are for **independent groups**. If observations are paired/repeated, a treatment has a time-varying structure, or the unit of analysis is unclear, state that the automated independent-group test is not applicable and request the pairing/design field rather than silently using it.
 - Never coerce missing or sentinel values (`-999`, `NA`, `ND`, blanks) to `0`. Exclude them per analysis and report exact `n`, missing counts and pairwise-complete correlation `n`. Repeated measurements are not automatic duplicates.
-- For two independent groups, report Welch's mean-difference estimate when approximately normal sampling is supported; otherwise use Mann–Whitney with Hodges–Lehmann shift and Cliff's delta. Mann–Whitney tests stochastic ordering/rank distributions, not universally equal medians. For three or more groups, use ordinary one-way ANOVA under estimated normality and homogeneous variances, **Welch ANOVA under heteroscedasticity**, and Kruskal–Wallis when the mean-based model is unsupported. Report diagnostics without claiming that a non-significant assumption test proves the assumption.
+- For two independent groups, report Welch's mean-difference estimate when approximately normal sampling is supported; otherwise use Mann–Whitney with Hodges–Lehmann shift and Cliff's delta. Mann–Whitney tests stochastic ordering/rank distributions, not universally equal medians. For three or more groups, use ordinary one-way ANOVA under estimated normality and homogeneous variances, **Welch ANOVA under heteroscedasticity**, and Kruskal–Wallis when the mean-based model is unsupported. Report diagnostics without claiming that a non-significant assumption test proves the assumption. Match the primary effect to the selected test: ordinary ANOVA reports $\eta^2$ and $\omega^2$; Welch retains ordinary $\eta^2$ only as a labelled sensitivity description; Kruskal–Wallis reports rank-based $\epsilon^2$, never raw-value ANOVA $\eta^2$ as if it were the same estimand.
 - Report the primary statistic, degrees of freedom where defined, raw p-value, effect size and 95% interval. Small p-values retain 12 significant digits rather than being rounded to a literal zero. Non-rejection is not proof of equivalence; observational association is not causation.
 - Correct post-hoc pairs within each outcome using both Holm and BH-FDR; correct primary tests across multiple outcomes and all pairwise correlations as separately declared families. State the family size. Do not select whichever method gives the smallest p-value.
 - Preserve `case_id` and every `output_contract` field in `/app/output/result.json`, including honest `status`, `sources`, `uncertainty` and `change_log`. Budget: 64 model requests, 900 seconds and 16,384 tokens per response.

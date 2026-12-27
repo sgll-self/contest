@@ -18,7 +18,8 @@ def main() -> int:
     checks = {
         "missing_excluded_not_zeroed": st["missing_counts_excluded_not_zeroed"]["yield_mg"] == 1 and st["overall_descriptives"]["yield_mg"]["n"] == 17,
         "posthoc_fdr_present": len(cmp.get("pairwise_posthoc", [])) == 3 and all("p_fdr_bh" in p for p in cmp["pairwise_posthoc"]),
-        "effect_sizes_present": "eta_squared" in cmp.get("effect_sizes", {}),
+        "effect_sizes_present": cmp["selected_test"] == "kruskal_wallis" and set(cmp.get("effect_sizes", {})) == {"epsilon_squared"},
+        "effect_size_scope_verified": references["checks"]["welch_eta_is_sensitivity_only"] and references["checks"]["multi_outcome_effect_sizes_match_selected_test"],
         "report_parity": str(st["overall_descriptives"]["yield_mg"]["mean"]) in report_txt,
         "negative_controls_ok": neg["passed"] is True,
         "determinism_ok": metrics["determinism_passed"] is True,

@@ -18,13 +18,17 @@ if str(SCRIPTS) not in sys.path:
 
 from common_case import read_json, write_json, write_text  # noqa: E402
 from workflow import main as wf_main  # noqa: E402
-from stats_core import analyze_table, two_group_compare, welch_anova  # noqa: E402
+from stats_core import analyze_table, multi_group_compare, two_group_compare, welch_anova  # noqa: E402
 import stats_core  # noqa: E402
 
 
 def _sha(p: Path) -> str:
     return hashlib.sha256(p.read_bytes()).hexdigest()
 
+
+def _effect_keys_match(comparison: dict) -> bool:
+    expected = {"one_way_anova": {"eta_squared", "omega_squared"}, "welch_anova": {"eta_squared_sensitivity"}, "kruskal_wallis": {"epsilon_squared"}}.get(comparison.get("selected_test"))
+    return expected is not None and set(comparison.get("effect_sizes", {})) == expected
 
 def main() -> int:
     examples = ROOT / "examples"
@@ -98,6 +102,10 @@ def main() -> int:
         multi_outcome = analyze_table(["group", "outcome1", "outcome2"], group_rows, group_col="group")
         reference_checks["outcome_family_holm_and_bh"] = set(multi_outcome["group_comparisons"]) == {"outcome1", "outcome2"} and all(c.get("across_outcomes_multiplicity_family_size") == 2 and c.get("across_outcomes_p_holm") is not None and c.get("across_outcomes_p_fdr_bh") is not None for c in multi_outcome["group_comparisons"].values())
         reference_checks["underpowered_group_not_hidden"] = all(c.get("excluded_groups", {}).get("D", {}).get("n") == 1 for c in multi_outcome["group_comparisons"].values())
+        reference_checks["multi_outcome_effect_sizes_match_selected_test"] = all(_effect_keys_match(c) for c in multi_outcome["group_comparisons"].values())
+        welch_rng = random.Random(78)
+        welch_semantics = multi_group_compare({name: [welch_rng.gauss(0.0, scale) for _ in range(80)] for name, scale in (("A", 1.0), ("B", 10.0), ("C", 1.0))})
+        reference_checks["welch_eta_is_sensitivity_only"] = welch_semantics["selected_test"] == "welch_anova" and _effect_keys_match(welch_semantics) and "epsilon_squared" not in welch_semantics["effect_sizes"]
 
         missing_dir = t / "missing_input"
         missing_dir.mkdir()
@@ -115,6 +123,7 @@ def main() -> int:
             print(json.dumps({"replay_stdout": replay.stdout, "replay_stderr": replay.stderr}, ensure_ascii=False))
 
         st = read_json(o1 / "stats_results.json")["analysis"]
+        reference_checks["kruskal_effect_excludes_raw_anova_eta"] = st["group_comparisons"]["yield_mg"]["selected_test"] == "kruskal_wallis" and _effect_keys_match(st["group_comparisons"]["yield_mg"])
         res = read_json(o1 / "result.json")
         val = read_json(o1 / "validation.json")
         neg = {

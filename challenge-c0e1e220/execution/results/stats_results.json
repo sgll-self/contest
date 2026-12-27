@@ -143,7 +143,6 @@
         "p_value": 0.000810671972273,
         "interpretation": "Kruskal-Wallis compares rank distributions; a significant result does not by itself establish a median shift unless distribution shapes are comparable.",
         "effect_sizes": {
-          "eta_squared": 0.6604,
           "epsilon_squared": 0.8739
         },
         "sensitivity": {

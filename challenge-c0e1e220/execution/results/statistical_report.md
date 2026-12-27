@@ -17,7 +17,7 @@
 - Assumptions: normality p-values `{"Control": 0.651298106762, "Catalyst_A": 0.0014289486233, "Catalyst_B": 0.775052640232}`; median-centered Levene p=0.32499978658. These diagnostics do not prove an assumption is true.
 - Estimand and interpretation: Kruskal-Wallis compares rank distributions; a significant result does not by itself establish a median shift unless distribution shapes are comparable.
 - At alpha=0.05 the primary test rejects the null hypothesis; non-rejection is not proof of equivalence or absence of an effect.
-- Effect sizes: `{"eta_squared": 0.6604, "epsilon_squared": 0.8739}`
+- Effect sizes: `{"epsilon_squared": 0.8739}`
 
 | Pair | Mean Diff | Hedges g | Cliff delta | p_raw | p_holm | p_fdr_bh |
 |---|---:|---:|---:|---:|---:|---:|

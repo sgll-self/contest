@@ -11,9 +11,12 @@
     "explicit_continuous_target_limits_association_family": true,
     "outcome_family_holm_and_bh": true,
     "underpowered_group_not_hidden": true,
+    "multi_outcome_effect_sizes_match_selected_test": true,
+    "welch_eta_is_sensitivity_only": true,
     "missing_dataset_fails_honestly": true,
     "zero_variance_levene_undefined": true,
-    "executable_replay_matches": true
+    "executable_replay_matches": true,
+    "kruskal_effect_excludes_raw_anova_eta": true
   },
   "reference": "SciPy 1.18.1 numerical results fixed as regression gold standards"
 }
