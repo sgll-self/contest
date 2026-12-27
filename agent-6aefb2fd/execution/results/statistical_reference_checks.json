@@ -1,0 +1,9 @@
+{
+  "passed": true,
+  "checks": {
+    "exact_u": true,
+    "tied_asymptotic_u": true,
+    "welch_anova": true
+  },
+  "reference": "SciPy 1.18.1 fixed regression values"
+}

@@ -22,7 +22,7 @@ All numbers below are programmatically backfilled from verified step artifacts.
 |---|---:|---:|---:|---:|---:|
 | conversion_pct | 15 | 72.573333 | 8.807989 | 72.4 | 15.35 |
 
-- Group comparison on `conversion_pct`: `kruskal_wallis` p = **0.002055**, effect = `{"eta_squared": 0.9882, "epsilon_squared": 0.8646}`
+- Group comparison on `conversion_pct`: `one_way_anova` p = **2.70525538107e-12**, effect = `{"eta_squared": 0.9882, "epsilon_squared": 0.8646}`
 
 ## 3. Visualization Audit
 

@@ -14,6 +14,7 @@ if str(SCRIPTS) not in sys.path:
 
 from common_case import read_json, write_json, write_text  # noqa: E402
 from workflow import main as wf_main  # noqa: E402
+from stats_core import two_group_compare, welch_anova  # noqa: E402
 
 
 def _sha(p: Path) -> str:
@@ -63,6 +64,16 @@ def main() -> int:
             and any("Visualization failed" in item for item in stage_res["uncertainty"])
         )
 
+        exact = two_group_compare([1.0, 2.0, 4.0], [3.0, 5.0, 6.0], "A", "B", include_hl=False)["sensitivity"]["mann_whitney_u"]
+        tied = two_group_compare([1.0, 2.0, 2.0, 3.0, 5.0, 7.0, 8.0, 9.0], [2.0, 3.0, 3.0, 4.0, 4.0, 6.0, 6.0, 10.0], "A", "B", include_hl=False)["sensitivity"]["mann_whitney_u"]
+        welch = welch_anova([[12.0, 15.0, 14.0, 13.0, 16.0, 18.0], [10.0, 11.0, 12.0, 9.0, 13.0, 14.0], [8.0, 7.0, 9.0, 6.0, 8.0, 10.0]])
+        statistical_references = {
+            "exact_u": abs(exact["p"] - 0.2) < 1e-12,
+            "tied_asymptotic_u": abs(tied["p"] - 0.7913911161280311) < 1e-10,
+            "welch_anova": abs(welch["F"] - 20.0) < 1e-9 and abs(welch["p"] - 0.00036500258887167713) < 1e-12,
+        }
+        reference_ok = all(statistical_references.values())
+
         audit = read_json(o1 / "pipeline_audit.json")
         res = read_json(o1 / "result.json")
         val = read_json(o1 / "validation.json")
@@ -76,14 +87,16 @@ def main() -> int:
             "exports_valid": png_ok and svg_ok,
             "determinism_passed": det_ok,
             "negative_controls_passed": neg["passed"],
+            "statistical_reference_checks_passed": reference_ok,
         }
         for fn in ("cleaned_data.csv", "stats_results.json", "analysis_report.md", "pipeline_audit.json", "result.json", "validation.json"):
             (results / fn).write_text((o1 / fn).read_text(encoding="utf-8"), encoding="utf-8", newline="\n")
         write_json(results / "negative_controls.json", neg)
+        write_json(results / "statistical_reference_checks.json", {"passed": reference_ok, "checks": statistical_references, "reference": "SciPy 1.18.1 fixed regression values"})
         write_json(results / "metrics.json", metrics)
         write_text(ROOT / "execution" / "run.txt", f"reproduce: case_id={res['case_id']} status={res['status']} rows={metrics['rows_in']}->{metrics['rows_out']} obs={metrics['plotted_observations']} det={det_ok}\n")
-        print(json.dumps({"metrics": metrics, "negative_controls": neg}, ensure_ascii=False))
-        return 0 if (val["valid"] and neg["passed"]) else 1
+        print(json.dumps({"metrics": metrics, "negative_controls": neg, "statistical_reference_checks": statistical_references}, ensure_ascii=False))
+        return 0 if (val["valid"] and neg["passed"] and reference_ok) else 1
 
 
 if __name__ == "__main__":

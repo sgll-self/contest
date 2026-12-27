@@ -46,6 +46,7 @@
           "CatB",
           "CatC"
         ],
+        "excluded_groups": {},
         "descriptives": {
           "CatA": {
             "n": 5,
@@ -108,33 +109,39 @@
         "assumptions": {
           "normality": {
             "CatA": {
-              "test": "jarque_bera_fallback",
-              "statistic": 0.39817,
-              "p_value": 0.81948,
-              "normal_assumed": false
+              "test": "shapiro_wilk",
+              "statistic": 0.97533,
+              "p_value": 0.908218168433,
+              "normal_assumed": true
             },
             "CatB": {
-              "test": "jarque_bera_fallback",
-              "statistic": 0.32491,
-              "p_value": 0.850056,
-              "normal_assumed": false
+              "test": "shapiro_wilk",
+              "statistic": 0.97584,
+              "p_value": 0.87723718057,
+              "normal_assumed": true
             },
             "CatC": {
-              "test": "jarque_bera_fallback",
-              "statistic": 0.38567,
-              "p_value": 0.82462,
-              "normal_assumed": false
+              "test": "shapiro_wilk",
+              "statistic": 0.95726,
+              "p_value": 0.798421643436,
+              "normal_assumed": true
             }
           },
           "homogeneity": {
             "test": "levene_median",
             "statistic": 0.52774,
-            "p_value": 0.603018,
+            "p_value": 0.603017674305,
             "equal_var": true
           }
         },
-        "selected_test": "kruskal_wallis",
-        "p_value": 0.002055,
+        "selected_test": "one_way_anova",
+        "statistic": 502.295821,
+        "df": [
+          2,
+          12
+        ],
+        "p_value": 2.70525538107e-12,
+        "interpretation": "One-way ANOVA compares group means under the estimated normality and homogeneous-variance conditions; eta squared is the unadjusted explained proportion.",
         "effect_sizes": {
           "eta_squared": 0.9882,
           "epsilon_squared": 0.8646
@@ -144,12 +151,15 @@
             "F": 502.2958,
             "df1": 2,
             "df2": 12,
-            "p": 0.0
+            "p": 2.70525538107e-12
+          },
+          "welch_anova": {
+            "status": "not_run"
           },
           "kruskal_wallis": {
             "H": 12.375,
             "df": 2,
-            "p": 0.002055
+            "p": 0.00205495773121
           }
         },
         "pairwise_posthoc": [
@@ -158,29 +168,35 @@
             "mean_diff": -11.575,
             "hedges_g": -8.9711,
             "cliffs_delta": -1.0,
-            "p_raw": 0.014306,
-            "p_holm": 0.02103,
-            "p_fdr_bh": 0.014306
+            "p_raw": 1.09559649982e-06,
+            "p_holm": 2.19119299964e-06,
+            "p_fdr_bh": 1.64339474973e-06,
+            "multiplicity_family_size": 3
           },
           {
             "pair": "CatA vs CatC",
             "mean_diff": 9.533333,
             "hedges_g": 8.1821,
             "cliffs_delta": 1.0,
-            "p_raw": 0.00617,
-            "p_holm": 0.01851,
-            "p_fdr_bh": 0.014306
+            "p_raw": 2.86441835498e-06,
+            "p_holm": 2.86441835498e-06,
+            "p_fdr_bh": 2.86441835498e-06,
+            "multiplicity_family_size": 3
           },
           {
             "pair": "CatB vs CatC",
             "mean_diff": 21.108333,
             "hedges_g": 21.6208,
             "cliffs_delta": 1.0,
-            "p_raw": 0.010515,
-            "p_holm": 0.02103,
-            "p_fdr_bh": 0.014306
+            "p_raw": 2.21471955431e-08,
+            "p_holm": 6.64415866293e-08,
+            "p_fdr_bh": 6.64415866293e-08,
+            "multiplicity_family_size": 3
           }
-        ]
+        ],
+        "across_outcomes_p_holm": 2.70525538107e-12,
+        "across_outcomes_p_fdr_bh": 2.70525538107e-12,
+        "across_outcomes_multiplicity_family_size": 1
       }
     },
     "correlations": []

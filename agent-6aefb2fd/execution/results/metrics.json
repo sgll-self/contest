@@ -6,5 +6,6 @@
   "cross_step_passed": true,
   "exports_valid": true,
   "determinism_passed": true,
-  "negative_controls_passed": true
+  "negative_controls_passed": true,
+  "statistical_reference_checks_passed": true
 }

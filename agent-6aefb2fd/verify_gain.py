@@ -12,6 +12,7 @@ def main() -> int:
     audit = json.loads((results / "pipeline_audit.json").read_text(encoding="utf-8"))
     metrics = json.loads((results / "metrics.json").read_text(encoding="utf-8"))
     neg = json.loads((results / "negative_controls.json").read_text(encoding="utf-8"))
+    references = json.loads((results / "statistical_reference_checks.json").read_text(encoding="utf-8"))
     checks = {
         "dedup_and_clean_ok": audit["clean"]["rows_in"] == 17 and audit["clean"]["rows_out"] == 16,
         "plotted_excludes_sentinel": audit["viz"]["plotted_observations"] == 15,
@@ -19,6 +20,7 @@ def main() -> int:
         "exports_ok": metrics["exports_valid"] is True,
         "negative_controls_ok": neg["passed"] is True,
         "determinism_ok": metrics["determinism_passed"] is True,
+        "statistical_reference_checks": references["passed"] is True,
     }
     passed = all(checks.values())
     print(json.dumps({"passed": passed, "checks": checks}, ensure_ascii=False))

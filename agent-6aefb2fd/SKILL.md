@@ -14,6 +14,8 @@ Official entry root: **`/skills/weekly-skill/SKILL.md`**. Uses Python 3 + NumPy 
 ## 1. Scope & Pipeline Guarantees
 
 - **Single connected pipeline**: `ingest -> clean -> stats -> visualize -> backfill report`. Each step saves checkpoints under `/app/work/steps/`.
+- **Design-matched independent-group statistics**: use Welch t/Mann–Whitney for two groups and ordinary ANOVA/Welch ANOVA/Kruskal–Wallis for multiple groups. Report statistic/df, effect sizes and 95% intervals. Mann–Whitney/Kruskal–Wallis are not universal median tests. Do not treat paired/repeated observations as independent; request the design field.
+- **Declared multiplicity families**: correct post-hoc pairs within outcomes, primary tests across outcomes and pairwise correlations separately using Holm and BH-FDR. Retain every numeric variable; an explicit ungrouped continuous target restricts associations to target–predictor pairs rather than silently truncating columns.
 - **Zero drift between raw data, tables, charts, and report**: numbers in `analysis_report.md` are backfilled directly from step outputs and verified in `pipeline_audit.json`.
 - **No silent imputation or zero coercion**: missing/sentinel values (`-999`, `NA`, `ND`) remain excluded and flagged.
 - Preserve `case_id` and all `output_contract` fields in `/app/output/result.json` (`status`, `sources`, `uncertainty`, `change_log`). Budget: 64 model requests, 900 s, 16,384 tokens/response.
@@ -48,3 +50,5 @@ Outputs under `/app/output`:
 ```bash
 python /skills/weekly-skill/scripts/workflow.py validate --input /input --out /app/output
 ```
+
+Save an honest partial checkpoint by 120 seconds, the connected cleaned/statistical artifacts by 300 seconds, figures/report by 600 seconds, and final cross-step validation by 840 seconds. If the design or units are ambiguous, preserve the completed mechanical stages but state the inferential limitation rather than inventing a causal conclusion.
