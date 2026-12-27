@@ -1,0 +1,9 @@
+{
+  "plan_sha256": "0ce771f5054e725d71b9d0e72882fd5e85ecc64c8ccc5aeb855097fb5524dd80",
+  "presentation_sha256": "a68110af9d3efd5fcf2eafbf2de437df6be9777ae379f979383b7f1e897556d8",
+  "previous_presentation_sha256": "a68110af9d3efd5fcf2eafbf2de437df6be9777ae379f979383b7f1e897556d8",
+  "rollback_artifact": "versions\\presentation_a68110af9d3efd5f.pptx",
+  "source_sha256": {
+    "[workspace]": "80e213796ca4a306c9a7de63a84f636acd33b7b508364388972e33174d9eb2fc"
+  }
+}

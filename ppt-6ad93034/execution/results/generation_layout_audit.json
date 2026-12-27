@@ -1,0 +1,110 @@
+{
+  "template_source": "[workspace]",
+  "template_sha256": "5604d6047c0fb460833fbf0d11e8d340018d2a767a85befb969962987b349c74",
+  "slides": [
+    {
+      "slide": 1,
+      "role": "title",
+      "title": "Synthetic Presentation Generation",
+      "layout": "Title Slide",
+      "layout_partname": "/ppt/slideLayouts/slideLayout1.xml",
+      "master_partname": "/ppt/slideMasters/slideMaster1.xml",
+      "target_master_matched": true,
+      "layout_matches_request": true,
+      "title_placeholder_inherited": true,
+      "body_placeholder_inherited": false,
+      "placeholder_fallback_used": true,
+      "layout_mode": "text_only",
+      "body_box_emu": [
+        548640,
+        1234440,
+        8229600,
+        4983481
+      ],
+      "figure_container_emu": null,
+      "body_figure_regions_disjoint": true,
+      "slide_number_present": true,
+      "body_font_pt": 24,
+      "estimated_body_height_in": 1.3199999999999998,
+      "body_box_height_in": 5.450001093613299,
+      "estimated_text_fits": true,
+      "notes_present": true,
+      "notes_repeat_page_text": false,
+      "figure": null,
+      "shape_count": 5
+    },
+    {
+      "slide": 2,
+      "role": "result",
+      "title": "Results retain 42 and 25 arbitrary units",
+      "layout": "Title and Content",
+      "layout_partname": "/ppt/slideLayouts/slideLayout2.xml",
+      "master_partname": "/ppt/slideMasters/slideMaster1.xml",
+      "target_master_matched": true,
+      "layout_matches_request": true,
+      "title_placeholder_inherited": true,
+      "body_placeholder_inherited": false,
+      "placeholder_fallback_used": true,
+      "layout_mode": "side_by_side",
+      "body_box_emu": [
+        548640,
+        1234440,
+        4288993,
+        4215384
+      ],
+      "figure_container_emu": [
+        5038801,
+        1234440,
+        3602279,
+        4215384
+      ],
+      "body_figure_regions_disjoint": true,
+      "slide_number_present": true,
+      "body_font_pt": 24,
+      "estimated_body_height_in": 1.3199999999999998,
+      "body_box_height_in": 4.61,
+      "estimated_text_fits": true,
+      "notes_present": true,
+      "notes_repeat_page_text": false,
+      "figure": {
+        "source": "[workspace]",
+        "source_pixels": [
+          1102,
+          808
+        ],
+        "container_emu": [
+          5038801,
+          1234440,
+          3602279,
+          4215384
+        ],
+        "placed_emu": [
+          5038801,
+          2021514,
+          3602279,
+          2641235
+        ],
+        "aspect_ratio_source": 1.363861386138614,
+        "aspect_ratio_placed": 1.363861602621501,
+        "aspect_ratio_preserved": true
+      },
+      "shape_count": 7
+    }
+  ],
+  "all_target_masters_matched": true,
+  "all_requested_layouts_matched": true,
+  "all_text_estimates_fit": true,
+  "all_layout_regions_disjoint": true,
+  "all_slide_numbers_present": true,
+  "all_slides_have_verified_evidence": true,
+  "slide_count_contract_met": true,
+  "slide_count_contract": {
+    "required": {
+      "plan_slide_count": 2,
+      "slide_count": 2
+    },
+    "measured": 2,
+    "pass": true,
+    "errors": []
+  }
+}

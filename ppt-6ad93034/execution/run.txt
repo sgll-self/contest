@@ -1,1 +1,1 @@
-A real three-slide PPTX was edited only on slide 2; source hash, non-target text, notes, evidence and rollback diff were checked.
+A real three-slide PPTX was edited only on slide 2 with source hash, rollback and whole-deck diff. A separate two-slide synthetic paper workflow rendered a real PDF vector-figure clip and verified exact page count, per-page evidence, template and version hashes.

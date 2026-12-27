@@ -1,0 +1,10 @@
+{
+  "plan_sha256": "f6874fec5f64cfe76d8bad6d72996bc64981eee4c1a7def153ddd5256eb504d6",
+  "presentation_sha256": "39f5500db5a2407a66282bbe42f1dc1c3aab6ea5ebd9aa48f5d652a4af51cf3e",
+  "previous_presentation_sha256": null,
+  "rollback_artifact": null,
+  "source_sha256": {
+    "[workspace]": "e6fef9d31e999a04e27466b941f835d0f75757a2ad5c5ada06b348fbe9f56a28",
+    "target_template": "5604d6047c0fb460833fbf0d11e8d340018d2a767a85befb969962987b349c74"
+  }
+}

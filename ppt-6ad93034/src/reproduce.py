@@ -8,6 +8,7 @@ import sys
 import tempfile
 from pathlib import Path
 
+import pymupdf
 from pptx import Presentation
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -53,6 +54,12 @@ def main() -> int:
         write_json(work / "slide_plan.json", read_json(examples / "slide_plan.json"))
         if workflow(["build", "--input", str(inp), "--work", str(work), "--out", str(out)]) != 0:
             return 1
+        first_output_hash = hashlib.sha256((out / "presentation.pptx").read_bytes()).hexdigest()
+        if workflow(["build", "--input", str(inp), "--work", str(work), "--out", str(out)]) != 0:
+            return 1
+        version = read_json(out / "version_record.json")
+        rollback_file = out / str(version.get("rollback_artifact") or "missing")
+        rollback_ok = version.get("previous_presentation_sha256") == first_output_hash and version.get("presentation_sha256") == hashlib.sha256((out / "presentation.pptx").read_bytes()).hexdigest() and rollback_file.is_file()
         valid_rc = workflow(["validate", "--input", str(inp), "--work", str(work), "--out", str(out)])
         after = texts(out / "presentation.pptx")
         diff = read_json(out / "slide_diff.json")
@@ -67,6 +74,44 @@ def main() -> int:
         bad_build = workflow(["build", "--input", str(inp), "--work", str(bad_work), "--out", str(bad_out)])
         bad_validate = workflow(["validate", "--input", str(inp), "--work", str(bad_work), "--out", str(bad_out)])
         negative_ok = bad_build == 0 and bad_validate == 2
+
+        # Generation mode with a real PDF page/vector-figure crop and an exact
+        # slide-count contract. All content is synthetic and evidence is quoted.
+        gen_inp, gen_work, gen_out = base / "gen_input", base / "gen_work", base / "gen_output"
+        gen_inp.mkdir()
+        paper = pymupdf.open()
+        page_one = paper.new_page(width=612, height=792)
+        problem_sentence = "Synthetic study evaluates deterministic presentation generation without physical experiments."
+        page_one.insert_text((48, 72), problem_sentence, fontsize=11)
+        page_two = paper.new_page(width=612, height=792)
+        result_sentence = "Results retain 42 and 25 arbitrary units with n=6 simulated samples."
+        page_two.insert_text((48, 72), result_sentence, fontsize=11)
+        page_two.draw_rect(pymupdf.Rect(70, 220, 540, 560), color=(0.1, 0.3, 0.6), width=1)
+        for index, height in enumerate((160, 95)):
+            x0 = 150 + index * 180
+            page_two.draw_rect(pymupdf.Rect(x0, 520 - height, x0 + 80, 520), color=(0.1, 0.3, 0.6), fill=(0.3, 0.6, 0.8), width=1)
+        paper.set_metadata({"title": "Synthetic Presentation Generation"})
+        paper.save(gen_inp / "paper.pdf")
+        paper.close()
+        template = Presentation()
+        template.save(gen_inp / "target_template.pptx")
+        write_json(gen_inp / "case.json", {"case_id": "synthetic-ppt-generate-demo", "paper": "paper.pdf", "template_file": "target_template.pptx", "exact_slide_count": True, "slide_count": 2})
+        if workflow(["prepare", "--input", str(gen_inp), "--work", str(gen_work), "--out", str(gen_out)]) != 0:
+            return 1
+        generation_plan = {
+            "schema_version": "1.0", "mode": "paper", "template": "target_template.pptx", "slide_count": 2, "exact_slide_count": True,
+            "slides": [
+                {"role": "title", "title": "Synthetic Presentation Generation", "bullets": [problem_sentence], "evidence": [{"source": "paper.pdf", "page": 1, "locator": "page 1", "quote": problem_sentence}], "notes": "Define the software-only scope and do not imply a physical experiment."},
+                {"role": "result", "title": "Results retain 42 and 25 arbitrary units", "bullets": [result_sentence], "figure": {"path": "paper.pdf", "page": 2, "bbox_normalized": [0.05, 0.24, 0.95, 0.75], "caption": "Synthetic vector source figure, page 2."}, "evidence": [{"source": "paper.pdf", "page": 2, "locator": "page 2", "quote": result_sentence}], "notes": "Explain the two arbitrary-unit values and their simulated provenance."},
+            ],
+        }
+        write_json(gen_work / "slide_plan.json", generation_plan)
+        generation_build = workflow(["build", "--input", str(gen_inp), "--work", str(gen_work), "--out", str(gen_out)])
+        generation_validate = workflow(["validate", "--input", str(gen_inp), "--work", str(gen_work), "--out", str(gen_out)])
+        generation_layout = read_json(gen_out / "layout_audit.json")
+        generation_version = read_json(gen_out / "version_record.json")
+        generation_prs = Presentation(gen_out / "presentation.pptx")
+        generation_ok = generation_build == 0 and generation_validate == 0 and len(generation_prs.slides) == 2 and generation_layout.get("slide_count_contract_met") is True and generation_layout.get("all_slides_have_verified_evidence") is True and (generation_layout["slides"][1].get("figure") or {}).get("aspect_ratio_preserved") is True and generation_version.get("presentation_sha256") == hashlib.sha256((gen_out / "presentation.pptx").read_bytes()).hexdigest()
         metrics = {
             "synthetic_demo": True, "source_unchanged": hashlib.sha256((inp / "starting_deck.pptx").read_bytes()).hexdigest() == source_hash,
             "slide_count_preserved": len(prs.slides) == 3, "only_slide_two_text_changed": after[0] == before[0] and after[2] == before[2] and after[1] != before[1],
@@ -75,14 +120,18 @@ def main() -> int:
             "all_edit_evidence_verified": len(evidence) == 3 and all(e["quote_verified"] for e in evidence),
             "diff_records_three_slides": len(diff["slide_diff"]) == 3 and [d["text_changed"] for d in diff["slide_diff"]] == [False, True, False],
             "honest_rendering_status": result["status"] == "success" if render.get("rendered") else result["status"] == "partial",
+            "rollback_version_verified": rollback_ok,
+            "paper_generation_with_pdf_clip": generation_ok,
             "missing_edit_evidence_rejected": negative_ok, "validation_exit": valid_rc,
         }
-        metrics["passed"] = all(metrics[k] for k in ("source_unchanged", "slide_count_preserved", "only_slide_two_text_changed", "new_values_preserved", "all_notes_present", "all_edit_evidence_verified", "diff_records_three_slides", "honest_rendering_status", "missing_edit_evidence_rejected")) and valid_rc == 0
-        for name in ("result.json", "slide_diff.json", "evidence_map.json", "layout_audit.json", "render_report.json", "validation.json"):
+        metrics["passed"] = all(metrics[k] for k in ("source_unchanged", "slide_count_preserved", "only_slide_two_text_changed", "new_values_preserved", "all_notes_present", "all_edit_evidence_verified", "diff_records_three_slides", "honest_rendering_status", "rollback_version_verified", "paper_generation_with_pdf_clip", "missing_edit_evidence_rejected")) and valid_rc == 0
+        for name in ("result.json", "slide_diff.json", "evidence_map.json", "layout_audit.json", "render_report.json", "validation.json", "version_record.json"):
             shutil.copyfile(out / name, results / name)
+        shutil.copyfile(gen_out / "layout_audit.json", results / "generation_layout_audit.json")
+        shutil.copyfile(gen_out / "version_record.json", results / "generation_version_record.json")
         write_json(results / "metrics.json", metrics)
         write_json(results / "negative_controls.json", {"passed": negative_ok, "build_exit": bad_build, "validate_exit": bad_validate})
-    write_text(ROOT / "execution" / "run.txt", "A real three-slide PPTX was edited only on slide 2; source hash, non-target text, notes, evidence and rollback diff were checked.\n")
+    write_text(ROOT / "execution" / "run.txt", "A real three-slide PPTX was edited only on slide 2 with source hash, rollback and whole-deck diff. A separate two-slide synthetic paper workflow rendered a real PDF vector-figure clip and verified exact page count, per-page evidence, template and version hashes.\n")
     print(json.dumps(metrics, ensure_ascii=False))
     return 0 if metrics["passed"] else 1
 

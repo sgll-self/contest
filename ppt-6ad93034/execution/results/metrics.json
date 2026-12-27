@@ -8,6 +8,8 @@
   "all_edit_evidence_verified": true,
   "diff_records_three_slides": true,
   "honest_rendering_status": true,
+  "rollback_version_verified": true,
+  "paper_generation_with_pdf_clip": true,
   "missing_edit_evidence_rejected": true,
   "validation_exit": 0,
   "passed": true

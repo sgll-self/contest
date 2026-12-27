@@ -1,7 +1,7 @@
 {
   "case_id": "synthetic-ppt-edit-demo",
-  "source_sha256": "acc5360ca17de9b2044d7ae53e04f660650ca790fa27ac02828f5390d4926658",
-  "output_sha256": "d0f1b365f454be23dac2b58b5450fc74d4b9ae30e3fb80fbf32aae4565a196b9",
+  "source_sha256": "80e213796ca4a306c9a7de63a84f636acd33b7b508364388972e33174d9eb2fc",
+  "output_sha256": "a68110af9d3efd5fcf2eafbf2de437df6be9777ae379f979383b7f1e897556d8",
   "changes": [
     {
       "slide": 2,
@@ -16,7 +16,7 @@
           "quote": "Control: 42 +/- 4 arbitrary units; nanozyme: 25 +/- 3 arbitrary units; n=6 simulated samples per group."
         }
       ],
-      "rollback": "Restore source deck SHA256 acc5360ca17de9b2044d7ae53e04f660650ca790fa27ac02828f5390d4926658 or reverse this recorded edit."
+      "rollback": "Restore source deck SHA256 80e213796ca4a306c9a7de63a84f636acd33b7b508364388972e33174d9eb2fc or reverse this recorded edit."
     },
     {
       "slide": 2,
@@ -31,7 +31,7 @@
           "quote": "Control: 42 +/- 4 arbitrary units; nanozyme: 25 +/- 3 arbitrary units; n=6 simulated samples per group."
         }
       ],
-      "rollback": "Restore source deck SHA256 acc5360ca17de9b2044d7ae53e04f660650ca790fa27ac02828f5390d4926658 or reverse this recorded edit."
+      "rollback": "Restore source deck SHA256 80e213796ca4a306c9a7de63a84f636acd33b7b508364388972e33174d9eb2fc or reverse this recorded edit."
     },
     {
       "slide": 2,
@@ -46,7 +46,7 @@
           "quote": "Control: 42 +/- 4 arbitrary units; nanozyme: 25 +/- 3 arbitrary units; n=6 simulated samples per group."
         }
       ],
-      "rollback": "Restore source deck SHA256 acc5360ca17de9b2044d7ae53e04f660650ca790fa27ac02828f5390d4926658 or reverse this recorded edit."
+      "rollback": "Restore source deck SHA256 80e213796ca4a306c9a7de63a84f636acd33b7b508364388972e33174d9eb2fc or reverse this recorded edit."
     }
   ],
   "slide_diff": [
