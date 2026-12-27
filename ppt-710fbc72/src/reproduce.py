@@ -11,6 +11,7 @@ from pathlib import Path
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+import pymupdf
 from pptx import Presentation
 from pptx.util import Inches
 
@@ -18,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from common_case import read_json, write_json, write_text  # noqa: E402
 from workflow import main as workflow  # noqa: E402
+from deck_core import audit_rendered_presentation, slide_texts  # noqa: E402
 
 
 def make_source(path: Path) -> None:
@@ -69,6 +71,48 @@ def main() -> int:
         render = read_json(out / "render_report.json")
         result = read_json(out / "result.json")
         template_hash = hashlib.sha256((inp / "target_template.pptx").read_bytes()).hexdigest()
+
+        # Paper + starting deck must use the paper for the narrative while
+        # retaining the starting deck hash as an adaptation input.
+        paper_doc = pymupdf.open()
+        paper_page = paper_doc.new_page(width=612, height=792)
+        paper_page.insert_text((48, 72), "Synthetic paper mainline. Methods use deterministic fixtures. Results retain 42 and 25 arbitrary units. Limitations exclude biological inference.", fontsize=11)
+        paper_doc.set_metadata({"title": "Synthetic Paper Mainline"})
+        paper_doc.save(inp / "paper.pdf")
+        paper_doc.close()
+        paper_case = read_json(inp / "case.json")
+        paper_case["paper"] = "paper.pdf"
+        write_json(inp / "case.json", paper_case)
+        paper_work, paper_out = base / "paper_work", base / "paper_output"
+        assert workflow(["prepare", "--input", str(inp), "--work", str(paper_work), "--out", str(paper_out)]) == 0
+        paper_plan = read_json(paper_work / "slide_plan.json")
+        paper_priority_ok = bool(paper_plan.get("starting_deck_sha256")) and any(e.get("source") == "paper.pdf" for slide in paper_plan["slides"] for e in slide.get("evidence", []))
+        paper_case.pop("paper")
+        write_json(inp / "case.json", paper_case)
+
+        # Synthetic unit controls for the PDF comparison function only. These
+        # are not represented as real LibreOffice/PowerPoint rendering.
+        synthetic_pdf = base / "synthetic_text_audit.pdf"
+        doc = pymupdf.open()
+        for slide in prs.slides:
+            page = doc.new_page(width=prs.slide_width / 12700, height=prs.slide_height / 12700)
+            y = 24
+            for text in slide_texts(slide):
+                page.insert_textbox(pymupdf.Rect(20, y, page.rect.width - 20, y + 55), text, fontsize=8)
+                y += 58
+        doc.save(synthetic_pdf)
+        render_audit_ok = audit_rendered_presentation(out / "presentation.pptx", synthetic_pdf, base / "audit_previews")
+        truncated_pdf = base / "synthetic_truncated_audit.pdf"
+        truncated = pymupdf.open(synthetic_pdf)
+        truncated.delete_pages([i for i in range(1, truncated.page_count)])
+        truncated.save(truncated_pdf)
+        truncated.close()
+        doc.close()
+        render_audit_bad = audit_rendered_presentation(out / "presentation.pptx", truncated_pdf, base / "bad_audit_previews")
+        render_audit_controls = bool(render_audit_ok["all_rendered_text_present"] and not render_audit_bad["all_rendered_text_present"] and not render_audit_bad["page_count_matches_pptx"])
+        if not render_audit_controls:
+            print(json.dumps({"render_audit_positive": render_audit_ok["page_audits"], "render_audit_negative_pages": render_audit_bad["pages"]}, ensure_ascii=False))
+
         # An explicitly named but absent template must fail, never fall back.
         bad_work, bad_out = base / "bad_work", base / "bad_output"
         workflow(["prepare", "--input", str(inp), "--work", str(bad_work), "--out", str(bad_out)])
@@ -85,17 +129,25 @@ def main() -> int:
             "every_slide_target_master": layout["all_target_masters_matched"] and len(layout["slides"]) == 3,
             "wide_template_dimensions": prs.slide_width == template.slide_width and prs.slide_height == template.slide_height,
             "all_text_fit": layout["all_text_estimates_fit"], "figure_aspect_preserved": len(figure_checks) == 1 and figure_checks[0]["aspect_ratio_preserved"],
+            "layout_regions_disjoint": layout.get("all_layout_regions_disjoint") is True,
+            "slide_numbers_present": layout.get("all_slide_numbers_present") is True,
+            "placeholder_relationships_recorded": all("title_placeholder_inherited" in s and "body_placeholder_inherited" in s and "layout_matches_request" in s for s in layout["slides"]),
+            "paper_mainline_prioritized": paper_priority_ok,
+            "render_audit_synthetic_controls": render_audit_controls,
+            "render_audit_positive_min_coverage": render_audit_ok["minimum_rendered_text_coverage"],
+            "render_audit_positive_all_text": render_audit_ok["all_rendered_text_present"],
+            "render_audit_truncated_rejected": not render_audit_bad["all_rendered_text_present"],
             "all_page_evidence_verified": len(evidence) == 3 and all(e["quote_verified"] for e in evidence),
             "whole_deck_diff": len(diff["slides"]) == 3,
             "honest_rendering_status": result["status"] == "success" if render.get("rendered") else result["status"] == "partial",
             "missing_template_rejected": negative_ok, "validation_exit": valid_rc,
         }
-        metrics["passed"] = all(metrics[k] for k in ("three_adapted_slides", "exact_target_template_hash", "every_slide_target_master", "wide_template_dimensions", "all_text_fit", "figure_aspect_preserved", "all_page_evidence_verified", "whole_deck_diff", "honest_rendering_status", "missing_template_rejected")) and valid_rc == 0
+        metrics["passed"] = all(metrics[k] for k in ("three_adapted_slides", "exact_target_template_hash", "every_slide_target_master", "wide_template_dimensions", "all_text_fit", "figure_aspect_preserved", "layout_regions_disjoint", "slide_numbers_present", "placeholder_relationships_recorded", "paper_mainline_prioritized", "render_audit_synthetic_controls", "all_page_evidence_verified", "whole_deck_diff", "honest_rendering_status", "missing_template_rejected")) and valid_rc == 0
         for name in ("result.json", "slide_diff.json", "evidence_map.json", "layout_audit.json", "render_report.json", "validation.json"):
             shutil.copyfile(out / name, results / name)
         write_json(results / "metrics.json", metrics)
         write_json(results / "negative_controls.json", {"passed": negative_ok, "missing_template_build_exit": bad_build})
-    write_text(ROOT / "execution" / "run.txt", "Three source slides were rebuilt on every target-template layout; template hash, masters, fit, aspect ratio, evidence and whole-deck diff were checked.\n")
+    write_text(ROOT / "execution" / "run.txt", "Three source slides rebuilt on the target master; template hash, placeholders, page numbers, disjoint figure regions, evidence and whole-deck diff checked. Paper-priority and synthetic render-audit positive/negative controls included; no real Office renderer available locally.\n")
     print(json.dumps(metrics, ensure_ascii=False))
     return 0 if metrics["passed"] else 1
 

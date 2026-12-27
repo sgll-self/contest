@@ -12,11 +12,11 @@
   "sources": [
     {
       "path": "starting_deck.pptx",
-      "sha256": "cb580700c385c95b01e80af03fda5b66cc4502c41e6382a2e5ba82515c789f64"
+      "sha256": "0e0ae7bd8b9a48b4d3218d81e94af60562ebb95b17c78f5d32b2aa1d6f63069e"
     },
     {
       "path": "target_template.pptx",
-      "sha256": "51b117a02c1445bf95d67cdd267beb6e542fc5b6b040f6fd42cf371296490294"
+      "sha256": "3fdeaffcdb999006a80b4f5a47aeb2fc667e559d0a89b90a26a3d691524f5b21"
     },
     {
       "path": "result_chart.png",

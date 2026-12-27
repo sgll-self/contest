@@ -1,1 +1,1 @@
-Three source slides were rebuilt on every target-template layout; template hash, masters, fit, aspect ratio, evidence and whole-deck diff were checked.
+Three source slides rebuilt on the target master; template hash, placeholders, page numbers, disjoint figure regions, evidence and whole-deck diff checked. Paper-priority and synthetic render-audit positive/negative controls included; no real Office renderer available locally.

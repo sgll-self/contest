@@ -1,15 +1,29 @@
 {
   "template_source": "[workspace]",
-  "template_sha256": "51b117a02c1445bf95d67cdd267beb6e542fc5b6b040f6fd42cf371296490294",
+  "template_sha256": "3fdeaffcdb999006a80b4f5a47aeb2fc667e559d0a89b90a26a3d691524f5b21",
   "slides": [
     {
       "slide": 1,
       "role": "title",
       "title": "Synthetic Nanozyme Study",
-      "layout": "Title and Content",
-      "layout_partname": "/ppt/slideLayouts/slideLayout2.xml",
+      "layout": "Title Slide",
+      "layout_partname": "/ppt/slideLayouts/slideLayout1.xml",
       "master_partname": "/ppt/slideMasters/slideMaster1.xml",
       "target_master_matched": true,
+      "layout_matches_request": true,
+      "title_placeholder_inherited": true,
+      "body_placeholder_inherited": false,
+      "placeholder_fallback_used": true,
+      "layout_mode": "text_only",
+      "body_box_emu": [
+        548640,
+        1234440,
+        10972799,
+        4983481
+      ],
+      "figure_container_emu": null,
+      "body_figure_regions_disjoint": true,
+      "slide_number_present": true,
       "body_font_pt": 24,
       "estimated_body_height_in": 1.02,
       "body_box_height_in": 5.450001093613299,
@@ -17,7 +31,7 @@
       "notes_present": true,
       "notes_repeat_page_text": false,
       "figure": null,
-      "shape_count": 4
+      "shape_count": 5
     },
     {
       "slide": 2,
@@ -27,9 +41,28 @@
       "layout_partname": "/ppt/slideLayouts/slideLayout2.xml",
       "master_partname": "/ppt/slideMasters/slideMaster1.xml",
       "target_master_matched": true,
+      "layout_matches_request": true,
+      "title_placeholder_inherited": true,
+      "body_placeholder_inherited": false,
+      "placeholder_fallback_used": true,
+      "layout_mode": "side_by_side",
+      "body_box_emu": [
+        548640,
+        1234440,
+        5904432,
+        4215384
+      ],
+      "figure_container_emu": [
+        6654240,
+        1234440,
+        5034839,
+        4215384
+      ],
+      "body_figure_regions_disjoint": true,
+      "slide_number_present": true,
       "body_font_pt": 24,
-      "estimated_body_height_in": 1.42,
-      "body_box_height_in": 5.450001093613299,
+      "estimated_body_height_in": 2.22,
+      "body_box_height_in": 4.61,
       "estimated_text_fits": true,
       "notes_present": true,
       "notes_repeat_page_text": false,
@@ -39,17 +72,23 @@
           896,
           560
         ],
+        "container_emu": [
+          6654240,
+          1234440,
+          5034839,
+          4215384
+        ],
         "placed_emu": [
-          7559039,
-          2344102,
-          4130040,
-          2581275
+          6654240,
+          1768745,
+          5034839,
+          3146774
         ],
         "aspect_ratio_source": 1.6,
-        "aspect_ratio_placed": 1.6,
+        "aspect_ratio_placed": 1.6000001906714623,
         "aspect_ratio_preserved": true
       },
-      "shape_count": 6
+      "shape_count": 7
     },
     {
       "slide": 3,
@@ -59,6 +98,20 @@
       "layout_partname": "/ppt/slideLayouts/slideLayout2.xml",
       "master_partname": "/ppt/slideMasters/slideMaster1.xml",
       "target_master_matched": true,
+      "layout_matches_request": true,
+      "title_placeholder_inherited": true,
+      "body_placeholder_inherited": false,
+      "placeholder_fallback_used": true,
+      "layout_mode": "text_only",
+      "body_box_emu": [
+        548640,
+        1234440,
+        10972799,
+        4983481
+      ],
+      "figure_container_emu": null,
+      "body_figure_regions_disjoint": true,
+      "slide_number_present": true,
       "body_font_pt": 24,
       "estimated_body_height_in": 1.02,
       "body_box_height_in": 5.450001093613299,
@@ -66,9 +119,12 @@
       "notes_present": true,
       "notes_repeat_page_text": false,
       "figure": null,
-      "shape_count": 4
+      "shape_count": 5
     }
   ],
   "all_target_masters_matched": true,
-  "all_text_estimates_fit": true
+  "all_requested_layouts_matched": true,
+  "all_text_estimates_fit": true,
+  "all_layout_regions_disjoint": true,
+  "all_slide_numbers_present": true
 }

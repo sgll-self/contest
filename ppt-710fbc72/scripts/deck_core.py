@@ -15,6 +15,7 @@ import re
 import shutil
 import subprocess
 import sys
+from difflib import SequenceMatcher
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Tuple
 from xml.etree import ElementTree as ET
@@ -211,6 +212,14 @@ def run_prepare(mode: str, input_dir: Path, work_dir: Path, out_dir: Path) -> in
         if mode == "edit" and roles["source_deck"]:
             deck_info = index["sources"][str(roles["source_deck"])]
             plan = {"schema_version": "1.0", "mode": "edit", "source_deck": str(roles["source_deck"]), "edits": case.get("edits") if isinstance(case.get("edits"), list) else [], "plan_status": "add_case_authorized_edits_only"}
+        elif mode == "template" and roles["paper"]:
+            # A starting deck is a layout/content input, not a substitute for
+            # the paper's research question, methods, results and limitations.
+            plan = fallback_paper_plan(case, index["sources"].get(str(roles["paper"])), roles["paper"], mode)
+            plan["template"] = str(roles["template"]) if roles["template"] else None
+            if roles["source_deck"]:
+                plan["starting_deck"] = str(roles["source_deck"])
+                plan["starting_deck_sha256"] = sha(roles["source_deck"])
         elif mode == "template" and roles["source_deck"]:
             plan = fallback_deck_plan(index["sources"][str(roles["source_deck"])], mode)
             plan["template"] = str(roles["template"]) if roles["template"] else None
@@ -235,10 +244,17 @@ def choose_layout(prs: Presentation, slide_plan: Dict[str, Any], index: int) -> 
     if isinstance(requested, int) and 0 <= requested < len(prs.slide_layouts):
         return prs.slide_layouts[requested]
     role = str(slide_plan.get("role", "")).lower()
-    if role == "title":
+    if role in {"title", "section"}:
         for layout in prs.slide_layouts:
-            if "title" in layout.name.lower() and len(layout.placeholders) <= 3:
+            if role in layout.name.lower() and layout.placeholders:
                 return layout
+    # Prefer a layout with a title and a true body/content placeholder rather
+    # than assuming index 1 is suitable in every template.
+    for layout in prs.slide_layouts:
+        has_title = any(p.placeholder_format.type in {PP_PLACEHOLDER.TITLE, PP_PLACEHOLDER.CENTER_TITLE} for p in layout.placeholders)
+        has_body = any(p.placeholder_format.type in {PP_PLACEHOLDER.BODY, PP_PLACEHOLDER.OBJECT} for p in layout.placeholders)
+        if has_title and has_body:
+            return layout
     if prs.slide_layouts:
         return prs.slide_layouts[min(1, len(prs.slide_layouts) - 1)]
     raise ValueError("The presentation has no usable slide layouts")
@@ -342,7 +358,7 @@ def add_picture_contain(slide: Any, path: Path, left: int, top: int, width: int,
     x = int(left + (width - draw_width) / 2)
     y = int(top + (height - draw_height) / 2)
     picture = slide.shapes.add_picture(str(path), x, y, width=draw_width, height=draw_height)
-    return {"source": str(path), "source_pixels": [source_width, source_height], "placed_emu": [x, y, draw_width, draw_height], "aspect_ratio_source": source_width / source_height, "aspect_ratio_placed": draw_width / draw_height, "aspect_ratio_preserved": math.isclose(source_width / source_height, draw_width / draw_height, rel_tol=1e-5)}
+    return {"source": str(path), "source_pixels": [source_width, source_height], "container_emu": [left, top, width, height], "placed_emu": [x, y, draw_width, draw_height], "aspect_ratio_source": source_width / source_height, "aspect_ratio_placed": draw_width / draw_height, "aspect_ratio_preserved": math.isclose(source_width / source_height, draw_width / draw_height, rel_tol=1e-5)}
 
 
 def evidence_footer(slide: Any, evidence: List[Dict[str, Any]], prs: Presentation) -> None:
@@ -350,7 +366,7 @@ def evidence_footer(slide: Any, evidence: List[Dict[str, Any]], prs: Presentatio
     for item in evidence:
         source = Path(str(item.get("source", "source"))).name
         locator = item.get("locator") or (f"p. {item['page']}" if item.get("page") else f"slide {item['slide']}" if item.get("slide") else "source")
-        citations.append(f"{source} — {locator}")
+        citations.append(f"{source} - {locator}")
     if not citations:
         citations = ["Evidence locator required"]
     box = slide.shapes.add_textbox(Inches(0.55), prs.slide_height - Inches(0.43), prs.slide_width - Inches(1.05), Inches(0.25))
@@ -360,6 +376,25 @@ def evidence_footer(slide: Any, evidence: List[Dict[str, Any]], prs: Presentatio
     p.text = " | ".join(citations)
     p.font.size = Pt(9)
     p.font.color.rgb = RGBColor(85, 85, 85)
+
+
+def add_slide_number(slide: Any, number: int, total: int, prs: Presentation) -> None:
+    box = slide.shapes.add_textbox(prs.slide_width - Inches(0.62), prs.slide_height - Inches(0.43), Inches(0.38), Inches(0.25))
+    frame = box.text_frame
+    frame.clear()
+    paragraph = frame.paragraphs[0]
+    paragraph.text = f"{number} / {total}"
+    paragraph.alignment = PP_ALIGN.RIGHT
+    paragraph.font.size = Pt(9)
+    paragraph.font.color.rgb = RGBColor(85, 85, 85)
+
+
+def boxes_overlap(first: List[int], second: List[int]) -> bool:
+    ax, ay, aw, ah = first
+    bx, by, bw, bh = second
+    width = min(ax + aw, bx + bw) - max(ax, bx)
+    height = min(ay + ah, by + bh) - max(ay, by)
+    return width > 1000 and height > 1000
 
 
 def verify_evidence(evidence: Dict[str, Any], source_index: Dict[str, Any]) -> bool:
@@ -404,6 +439,7 @@ def build_from_plan(plan: Dict[str, Any], input_dir: Path, work_dir: Path, out_d
         slide = prs.slides.add_slide(layout)
         title = str(slide_plan.get("title") or slide_plan.get("claim") or f"Slide {index}")
         title_shape = slide.shapes.title
+        title_inherited = title_shape is not None
         if title_shape is None:
             title_shape = slide.shapes.add_textbox(Inches(0.55), Inches(0.35), prs.slide_width - Inches(1.1), Inches(0.75))
         title_shape.text = title
@@ -415,37 +451,65 @@ def build_from_plan(plan: Dict[str, Any], input_dir: Path, work_dir: Path, out_d
             bullets = [str(slide_plan["claim"])] + bullets
         figure = resolve_asset(slide_plan.get("figure"), input_dir, work_dir, source_index)
         body = body_placeholder(slide)
+        body_inherited = body is not None
+        layout_mode = "text_only"
+        figure_box = None
+        caption = (slide_plan.get("figure") or {}).get("caption") if isinstance(slide_plan.get("figure"), dict) else None
         if body is None:
             width = int(prs.slide_width * (0.56 if figure else 0.90))
             body = slide.shapes.add_textbox(Inches(0.60), Inches(1.35), width, prs.slide_height - Inches(2.05))
-        elif figure:
-            body.width = int(prs.slide_width * 0.53)
+        if figure:
+            left = Inches(0.60)
+            top = Inches(1.35)
+            right = prs.slide_width - Inches(0.55)
+            bottom = prs.slide_height - Inches(1.20)
+            available_width = int(right - left)
+            available_height = int(bottom - top)
+            body_width = int(available_width * 0.53)
+            gap = Inches(0.22)
+            candidate_figure_width = available_width - body_width - gap
+            if candidate_figure_width < Inches(2.1) or body_width < Inches(2.6):
+                layout_mode = "stacked"
+                body.left, body.top, body.width = left, top, available_width
+                body.height = int(available_height * 0.43)
+                figure_top = top + body.height + gap
+                figure_box = [left, figure_top, available_width, max(Inches(0.8), bottom - figure_top - (Inches(0.34) if caption else 0))]
+            else:
+                layout_mode = "side_by_side"
+                body.left, body.top, body.width, body.height = left, top, body_width, available_height - (Inches(0.34) if caption else 0)
+                figure_left = left + body_width + gap
+                figure_box = [figure_left, top, candidate_figure_width, available_height - (Inches(0.34) if caption else 0)]
         font_size, fits, needed = fit_font_size(bullets, body.width, body.height, int(plan.get("min_body_font_pt", 16)))
         set_paragraphs(body, bullets or ["See cited evidence."], font_size)
         figure_audit = None
-        if figure:
-            left = int(prs.slide_width * 0.62)
-            top = Inches(1.35)
-            width = prs.slide_width - left - Inches(0.55)
-            height = prs.slide_height - Inches(2.25)
+        if figure and figure_box:
+            left, top, width, height = figure_box
             figure_audit = add_picture_contain(slide, figure, left, top, width, height)
-            caption = (slide_plan.get("figure") or {}).get("caption") if isinstance(slide_plan.get("figure"), dict) else None
             if caption:
-                cap = slide.shapes.add_textbox(left, prs.slide_height - Inches(0.82), width, Inches(0.3))
+                cap = slide.shapes.add_textbox(left, top + height + Inches(0.03), width, Inches(0.28))
                 cap.text_frame.text = str(caption)
                 cap.text_frame.paragraphs[0].font.size = Pt(9)
         evidence = slide_plan.get("evidence") or []
         evidence_footer(slide, evidence, prs)
+        add_slide_number(slide, index, len(plan.get("slides", [])), prs)
         notes = str(slide_plan.get("notes") or "Discuss the evidence, conditions, limitations, and transition; do not introduce unsupported claims.")
         slide.notes_slide.notes_text_frame.text = notes
         for e in evidence:
             evidence_records.append({"slide": index, **e, "quote_verified": verify_evidence(e, source_index)})
         if not evidence:
             evidence_records.append({"slide": index, "source": None, "quote_verified": False, "error": "missing evidence locator"})
+        body_box = [body.left, body.top, body.width, body.height]
+        requested_layout = slide_plan.get("layout_index")
+        layout_matches_request = not isinstance(requested_layout, int) or slide.slide_layout == prs.slide_layouts[requested_layout]
+        regions_disjoint = not figure_box or not boxes_overlap(body_box, figure_box)
         slide_audits.append({
             "slide": index, "role": slide_plan.get("role"), "title": title, "layout": slide.slide_layout.name,
             "layout_partname": str(slide.slide_layout.part.partname), "master_partname": str(slide.slide_layout.slide_master.part.partname),
             "target_master_matched": str(slide.slide_layout.slide_master.part.partname) in template_partnames,
+            "layout_matches_request": layout_matches_request, "title_placeholder_inherited": title_inherited,
+            "body_placeholder_inherited": body_inherited, "placeholder_fallback_used": not title_inherited or not body_inherited,
+            "layout_mode": layout_mode, "body_box_emu": body_box, "figure_container_emu": figure_box,
+            "body_figure_regions_disjoint": regions_disjoint, "slide_number_present": True,
             "body_font_pt": font_size, "estimated_body_height_in": needed, "body_box_height_in": body.height / 914400,
             "estimated_text_fits": fits, "notes_present": bool(norm(notes)), "notes_repeat_page_text": norm(notes) == norm(" ".join(slide_texts(slide))),
             "figure": figure_audit, "shape_count": len(slide.shapes),
@@ -453,7 +517,7 @@ def build_from_plan(plan: Dict[str, Any], input_dir: Path, work_dir: Path, out_d
     target = out_dir / "presentation.pptx"
     out_dir.mkdir(parents=True, exist_ok=True)
     prs.save(target)
-    return target, {"template_source": str(template) if template and template.is_file() else None, "template_sha256": sha(template) if template and template.is_file() else None, "slides": slide_audits, "all_target_masters_matched": all(s["target_master_matched"] for s in slide_audits), "all_text_estimates_fit": all(s["estimated_text_fits"] for s in slide_audits)}, evidence_records
+    return target, {"template_source": str(template) if template and template.is_file() else None, "template_sha256": sha(template) if template and template.is_file() else None, "slides": slide_audits, "all_target_masters_matched": all(s["target_master_matched"] for s in slide_audits), "all_requested_layouts_matched": all(s["layout_matches_request"] for s in slide_audits), "all_text_estimates_fit": all(s["estimated_text_fits"] for s in slide_audits), "all_layout_regions_disjoint": all(s["body_figure_regions_disjoint"] for s in slide_audits), "all_slide_numbers_present": all(s["slide_number_present"] for s in slide_audits)}, evidence_records
 
 
 def shape_by_edit(slide: Any, edit: Dict[str, Any]) -> Any | None:
@@ -569,6 +633,54 @@ def apply_edit_plan(plan: Dict[str, Any], input_dir: Path, work_dir: Path, out_d
     return target, layout_audit, evidence_records, [{"case_id": source_index.get("case_id"), "source_sha256": before["sha256"], "output_sha256": sha(target), "changes": changes, "slide_diff": diffs, "non_target_policy": "Only listed slides and shapes are edited; source deck remains unchanged for rollback."}]
 
 
+def _text_coverage(expected: str, rendered: str) -> float:
+    expected_norm, rendered_norm = norm(expected), norm(rendered)
+    if not expected_norm:
+        return 1.0
+    if expected_norm in rendered_norm:
+        return 1.0
+    match = SequenceMatcher(None, expected_norm, rendered_norm, autojunk=False).find_longest_match()
+    return match.size / len(expected_norm)
+
+
+def audit_rendered_presentation(pptx: Path, pdf: Path, preview_dir: Path) -> Dict[str, Any]:
+    """Compare every visible PPTX text shape with its actual rendered PDF page."""
+    prs = Presentation(pptx)
+    doc = pymupdf.open(pdf)
+    preview_dir.mkdir(parents=True, exist_ok=True)
+    page_audits = []
+    for index, page in enumerate(doc, 1):
+        pix = page.get_pixmap(matrix=pymupdf.Matrix(1.5, 1.5), alpha=False)
+        pix.save(preview_dir / f"slide_{index:03d}.png")
+        rendered_text = norm(page.get_text("text", sort=True))
+        expected_shapes = slide_texts(prs.slides[index - 1]) if index <= len(prs.slides) else []
+        shape_coverage = [{"text": text, "coverage": _text_coverage(text, rendered_text)} for text in expected_shapes]
+        coverage = min((item["coverage"] for item in shape_coverage), default=1.0)
+        outside_spans = []
+        for block in page.get_text("dict").get("blocks", []):
+            for line in block.get("lines", []):
+                for span in line.get("spans", []):
+                    x0, y0, x1, y1 = span.get("bbox", (0, 0, 0, 0))
+                    if x0 < -1 or y0 < -1 or x1 > page.rect.width + 1 or y1 > page.rect.height + 1:
+                        outside_spans.append({"text": span.get("text"), "bbox": [x0, y0, x1, y1]})
+        page_audits.append({
+            "slide": index, "text_coverage": coverage, "shape_coverage": shape_coverage, "rendered_text": rendered_text,
+            "outside_page_text_spans": outside_spans, "image_count": len(page.get_images(full=True)),
+            "fonts": sorted({item[3] for item in page.get_fonts(full=True)}),
+        })
+    pages = doc.page_count
+    doc.close()
+    page_count_ok = pages == len(prs.slides)
+    minimum_coverage = min((p["text_coverage"] for p in page_audits), default=0.0)
+    all_text_present = page_count_ok and minimum_coverage >= 0.98 and all(not p["outside_page_text_spans"] for p in page_audits)
+    return {
+        "rendered": True, "renderer": "LibreOffice PDF + PyMuPDF PNG", "pdf": pdf.name,
+        "pages": pages, "preview_dir": preview_dir.name, "page_count_matches_pptx": page_count_ok,
+        "minimum_rendered_text_coverage": minimum_coverage, "all_rendered_text_present": all_text_present,
+        "page_audits": page_audits, "visual_review_required": True,
+    }
+
+
 def render_presentation(pptx: Path, out_dir: Path) -> Dict[str, Any]:
     pdf = out_dir / "presentation.pdf"
     exe = shutil.which("soffice") or shutil.which("libreoffice")
@@ -582,17 +694,9 @@ def render_presentation(pptx: Path, out_dir: Path) -> Dict[str, Any]:
     if not pdf.is_file():
         return {"rendered": False, "renderer": None, "error": "No LibreOffice executable or existing presentation.pdf; PPTX rendering was not performed."}
     try:
-        doc = pymupdf.open(pdf)
-        preview_dir = out_dir / "previews"
-        preview_dir.mkdir(exist_ok=True)
-        for index, page in enumerate(doc, 1):
-            pix = page.get_pixmap(matrix=pymupdf.Matrix(1.5, 1.5), alpha=False)
-            pix.save(preview_dir / f"slide_{index:03d}.png")
-        pages = doc.page_count
-        doc.close()
-        return {"rendered": True, "renderer": "LibreOffice PDF + PyMuPDF PNG", "pdf": pdf.name, "pages": pages, "preview_dir": preview_dir.name}
+        return audit_rendered_presentation(pptx, pdf, out_dir / "previews")
     except Exception as exc:
-        return {"rendered": False, "renderer": None, "error": f"PDF/PNG rendering failed: {type(exc).__name__}: {exc}"}
+        return {"rendered": False, "renderer": None, "error": f"PDF/PNG rendering or text audit failed: {type(exc).__name__}: {exc}"}
 
 
 def finalize_result(mode: str, input_dir: Path, work_dir: Path, out_dir: Path, source_index: Dict[str, Any], artifacts: Dict[str, Path], evidence: List[Dict[str, Any]], layout_audit: Dict[str, Any], render: Dict[str, Any], extra: Dict[str, Any] | None = None) -> Dict[str, Any]:
@@ -604,18 +708,21 @@ def finalize_result(mode: str, input_dir: Path, work_dir: Path, out_dir: Path, s
     result["sources"] = source_records(discover_files(input_dir, case, EXTS), input_dir)
     result["artifacts"] = {name: str(path.relative_to(out_dir)) for name, path in artifacts.items() if path.is_file() and path != out_dir}
     evidence_ok = bool(evidence) and all(e.get("quote_verified") for e in evidence)
-    structure_ok = layout_audit.get("all_target_masters_matched") and layout_audit.get("all_text_estimates_fit")
+    structure_ok = layout_audit.get("all_target_masters_matched") and layout_audit.get("all_text_estimates_fit") and layout_audit.get("all_requested_layouts_matched", True) and layout_audit.get("all_layout_regions_disjoint", True) and layout_audit.get("all_slide_numbers_present", True)
     if mode == "edit":
         # Unedited source slides may lack explicit new evidence; every actual edit
         # must have a verified source, while untouched claims stay inherited.
         evidence_ok = all(e.get("quote_verified") for e in evidence)
-    result["status"] = "success" if evidence_ok and structure_ok and render.get("rendered") else "partial"
+    render_ok = bool(render.get("rendered")) and bool(render.get("all_rendered_text_present"))
+    result["status"] = "success" if evidence_ok and structure_ok and render_ok else "partial"
     if not evidence_ok:
         result["uncertainty"].append("At least one authored/edited slide lacks an exact source quote at the declared locator; verify the evidence map.")
     if not structure_ok:
         result["uncertainty"].append("Template/master or estimated text-fit audit has a failed item.")
     if not render.get("rendered"):
         result["uncertainty"].append(render.get("error", "Real PPTX rendering unavailable"))
+    elif not render.get("all_rendered_text_present"):
+        result["uncertainty"].append("Rendered PDF page count or visible-text coverage differs from the PPTX; inspect the per-slide render audit.")
     result["change_log"].append(f"Built {mode} presentation from actual inputs; editable PPTX, evidence map, layout audit and rendering status were generated deterministically.")
     if extra:
         result.update(extra)
@@ -687,6 +794,12 @@ def run_validate(mode: str, input_dir: Path, work_dir: Path, out_dir: Path) -> i
         errors.append("target master/layout inheritance failed")
     if not layout.get("all_text_estimates_fit"):
         errors.append("estimated text overflow")
+    if not layout.get("all_requested_layouts_matched", True):
+        errors.append("explicit slide layout selection was not preserved")
+    if not layout.get("all_layout_regions_disjoint", True):
+        errors.append("body and figure layout regions overlap")
+    if not layout.get("all_slide_numbers_present", True):
+        errors.append("one or more slides lack page numbers")
     evidence = read_json(out_dir / "evidence_map.json") if (out_dir / "evidence_map.json").is_file() else {}
     if mode != "edit" and not evidence.get("evidence"):
         errors.append("page-level evidence map is empty")
@@ -704,6 +817,8 @@ def run_validate(mode: str, input_dir: Path, work_dir: Path, out_dir: Path) -> i
         warnings.append("Real PPTX→PDF/PNG rendering remains incomplete; structural validation does not certify visual rendering.")
     elif prs is not None and render.get("pages") != len(prs.slides):
         errors.append("rendered page count differs from PPTX slide count")
+    elif not render.get("all_rendered_text_present"):
+        errors.append("rendered visible-text coverage or page-boundary audit failed")
     validation = {"valid": not errors, "errors": errors, "warnings": warnings, "case_id": result.get("case_id"), "rendering_complete": bool(render.get("rendered")), "structural_checks_do_not_certify_science": True}
     write_json(out_dir / "validation.json", validation)
     print(json.dumps(validation, ensure_ascii=False))
@@ -718,6 +833,9 @@ def run_render(mode: str, input_dir: Path, work_dir: Path, out_dir: Path) -> int
     result["uncertainty"] = [u for u in result.get("uncertainty", []) if "render" not in str(u).lower() and "LibreOffice" not in str(u)]
     if not render.get("rendered"):
         result["uncertainty"].append(render.get("error", "Rendering failed"))
+        result["status"] = "partial"
+    elif not render.get("all_rendered_text_present"):
+        result["uncertainty"].append("Rendered PDF page count or visible-text coverage differs from the PPTX.")
         result["status"] = "partial"
     elif not result.get("uncertainty"):
         result["status"] = "success"

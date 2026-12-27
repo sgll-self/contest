@@ -1,5 +1,5 @@
 {
-  "template_sha256": "51b117a02c1445bf95d67cdd267beb6e542fc5b6b040f6fd42cf371296490294",
+  "template_sha256": "3fdeaffcdb999006a80b4f5a47aeb2fc667e559d0a89b90a26a3d691524f5b21",
   "slides": [
     {
       "slide": 1,
@@ -10,10 +10,11 @@
       "after_text": [
         "Synthetic Nanozyme Study",
         "Demonstration-only academic deck\nSoftware validation material; no physical experiment",
-        "starting_deck.pptx — slide text"
+        "starting_deck.pptx - slide text",
+        "1 / 3"
       ],
       "before_layout": "Title Slide",
-      "after_layout": "Title and Content",
+      "after_layout": "Title Slide",
       "text_changed": true
     },
     {
@@ -26,7 +27,8 @@
         "Simulated control and nanozyme groups differ by 17 arbitrary units",
         "Control: 42 +/- 4 arbitrary units\nNanozyme: 25 +/- 3 arbitrary units; n=6 simulated samples per group",
         "Synthetic group means; error bars show standard deviations.",
-        "starting_deck.pptx — body"
+        "starting_deck.pptx - body",
+        "2 / 3"
       ],
       "before_layout": "Title and Content",
       "after_layout": "Title and Content",
@@ -41,7 +43,8 @@
       "after_text": [
         "Interpretation is limited to software validation",
         "No physical experiment was performed\nBiological generalization remains unsupported",
-        "starting_deck.pptx — slide text"
+        "starting_deck.pptx - slide text",
+        "3 / 3"
       ],
       "before_layout": "Title and Content",
       "after_layout": "Title and Content",
