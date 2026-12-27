@@ -1,0 +1,11 @@
+{
+  "passed": true,
+  "checks": {
+    "student_t_ci_and_n1": true,
+    "zero_x_fit_honest": true,
+    "invalid_time_not_row_index": true,
+    "numeric_class_not_self_outcome": true,
+    "executable_replay_identical": true,
+    "tampered_png_rejected": true
+  }
+}

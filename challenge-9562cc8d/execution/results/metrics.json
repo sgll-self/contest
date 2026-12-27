@@ -3,9 +3,10 @@
   "chart_type": "box_jitter",
   "plotted_observations": 17,
   "png_bytes": 98502,
-  "svg_bytes": 44337,
-  "pdf_bytes": 16354,
+  "svg_bytes": 19918,
+  "pdf_bytes": 14080,
   "exports_valid": true,
   "determinism_passed": true,
-  "negative_controls_passed": true
+  "negative_controls_passed": true,
+  "method_edge_checks_passed": true
 }

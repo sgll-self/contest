@@ -2,10 +2,14 @@
 from __future__ import annotations
 
 import argparse
+import importlib.metadata
 import json
+import platform
 import sys
 from pathlib import Path
 from typing import Any, Dict, List
+
+from PIL import Image
 
 SCRIPTS_DIR = Path(__file__).resolve().parent
 if str(SCRIPTS_DIR) not in sys.path:
@@ -42,6 +46,11 @@ def _caption_md(case_id: Any, spec: Dict[str, Any], audit: Dict[str, Any], meta:
         "## Data-to-Visual Verification",
         "",
         f"```json\n{json.dumps(audit['plotted_stats'], ensure_ascii=False, indent=2)}\n```",
+        "",
+        f"- Consistency checks: `{json.dumps(audit.get('consistency_checks', {}), ensure_ascii=False)}`",
+        f"- Export checks: `{json.dumps(audit.get('export_checks', {}), ensure_ascii=False)}`",
+        f"- Export metadata: `{json.dumps(audit.get('export_metadata', {}), ensure_ascii=False)}`",
+        f"- Limitations: {audit.get('limitations') or 'none recorded by these mechanical checks; scientific interpretation still requires review'}",
         "",
     ]
     return "\n".join(lines)
@@ -110,9 +119,50 @@ def run_plot(
     audit_path = out_dir / "chart_audit.json"
     cap_path = out_dir / "figure_caption.md"
     script_path = out_dir / "plot_reproduce.py"
+    manifest_path = out_dir / "figure_manifest.json"
     write_json(audit_path, {"case_id": result["case_id"], "spec": spec, "audit": audit})
     write_text(cap_path, _caption_md(result["case_id"], spec, audit, meta))
-    write_text(script_path, "# Run: python /skills/weekly-skill/scripts/workflow.py plot --input /input --work /app/work --out /app/output\n")
+    try:
+        source_argument = str(target.relative_to(input_dir))
+    except ValueError:
+        source_argument = target.name
+    replay_tail = ["--source", source_argument, "--chart-type", spec["chart_type"]]
+    for flag, key in (("--group-col", "group_col"), ("--x-col", "x_col"), ("--y-col", "y_col")):
+        if spec.get(key):
+            replay_tail += [flag, str(spec[key])]
+    replay_text = '''"""Re-run the recorded figure specification against the original data."""
+import argparse
+import json
+import os
+from pathlib import Path
+import runpy
+import sys
+
+TAIL = json.loads(r''' + repr(json.dumps(replay_tail, ensure_ascii=False)) + ''')
+parser = argparse.ArgumentParser()
+parser.add_argument("--input", default="/input")
+parser.add_argument("--work", default="/app/work")
+parser.add_argument("--out", default="/app/output")
+args = parser.parse_args()
+roots = [Path(os.environ["SKILL_ROOT"]) if os.environ.get("SKILL_ROOT") else None, Path("/skills/weekly-skill"), Path(__file__).resolve().parents[2]]
+entry = next((root / "scripts" / "workflow.py" for root in roots if root is not None and (root / "scripts" / "workflow.py").is_file()), None)
+if entry is None:
+    raise SystemExit("Set SKILL_ROOT to the installed weekly-skill directory.")
+sys.argv = [str(entry), "plot", "--input", args.input, "--work", args.work, "--out", args.out] + TAIL
+runpy.run_path(str(entry), run_name="__main__")
+'''
+    write_text(script_path, replay_text)
+    try:
+        matplotlib_version = importlib.metadata.version("matplotlib")
+    except importlib.metadata.PackageNotFoundError:
+        matplotlib_version = None
+    manifest = {
+        "schema_version": "scientific-figure-manifest-1.0", "case_id": result["case_id"],
+        "source": source_argument, "source_sha256": sha256_file(target), "resolved_spec": spec,
+        "replay_arguments": replay_tail, "python_version": platform.python_version(), "matplotlib_version": matplotlib_version,
+        "artifact_sha256": {name: sha256_file(out_dir / name) for name in ("figure.png", "figure.svg", "figure.pdf", "chart_audit.json") if (out_dir / name).is_file()},
+    }
+    write_json(manifest_path, manifest)
 
     artifacts = {
         "figure.png": out_dir / "figure.png",
@@ -121,12 +171,14 @@ def run_plot(
         "chart_audit.json": audit_path,
         "figure_caption.md": cap_path,
         "plot_reproduce.py": script_path,
+        "figure_manifest.json": manifest_path,
     }
     mirror_contract_outputs(result, case, out_dir, artifacts)
 
-    result["status"] = "success" if audit["data_visual_consistency_passed"] else "partial"
+    result["status"] = "success" if audit["data_visual_consistency_passed"] and not audit.get("limitations") else "partial"
     result["sources"] = [{"path": str(p), "sha256": sha256_file(p)} for p in files]
     result["artifacts"] = {k: v.name for k, v in artifacts.items() if v.is_file()}
+    result["uncertainty"].extend(audit.get("limitations", []))
     result["change_log"].append(f"Generated {spec['chart_type']} figure ({audit['plotted_observations']} obs) with PNG/SVG/PDF and consistency audit.")
     write_json(work_dir / "viz_summary.json", {"spec": spec, "audit": audit})
     write_json(out_dir / "result.json", result)
@@ -147,10 +199,33 @@ def run_validate(input_dir: Path, out_dir: Path) -> int:
         a = read_json(audit_path)["audit"]
         if not a.get("data_visual_consistency_passed"):
             errors.append("data_visual_consistency_passed is false")
-        for kind in ("png", "svg"):
+        if a.get("consistency_checks") and not all(a["consistency_checks"].values()):
+            errors.append("one or more data-visual consistency checks failed")
+        if a.get("export_checks") and not all(a["export_checks"].values()):
+            errors.append("one or more figure export checks failed")
+        for kind in ("png", "svg", "pdf"):
             p = out_dir / Path(a["exports"].get(kind, "")).name
             if not p.is_file() or p.stat().st_size == 0:
                 errors.append(f"missing or empty {kind} export")
+            elif kind == "png":
+                with Image.open(p) as image:
+                    dpi = image.info.get("dpi", (0.0, 0.0))
+                    if min(dpi) < 299.0 or image.width < 300 or image.height < 300:
+                        errors.append("PNG does not contain native 300-DPI publication pixels")
+            elif kind == "pdf" and p.read_bytes()[:4] != b"%PDF":
+                errors.append("invalid PDF header")
+        manifest_path = out_dir / "figure_manifest.json"
+        if not manifest_path.is_file():
+            errors.append("figure_manifest.json missing")
+        else:
+            manifest = read_json(manifest_path)
+            for name, expected_hash in manifest.get("artifact_sha256", {}).items():
+                artifact = out_dir / name
+                if not artifact.is_file() or sha256_file(artifact) != expected_hash:
+                    errors.append(f"figure artifact hash mismatch: {name}")
+        replay_path = out_dir / "plot_reproduce.py"
+        if not replay_path.is_file() or "runpy.run_path" not in replay_path.read_text(encoding="utf-8"):
+            errors.append("executable plot replay missing")
     validation = {"valid": not errors, "errors": errors, "case_id": result.get("case_id")}
     write_json(out_dir / "validation.json", validation)
     print(json.dumps(validation, ensure_ascii=False))

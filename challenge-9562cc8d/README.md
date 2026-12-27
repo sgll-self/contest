@@ -10,11 +10,17 @@ python /skills/weekly-skill/scripts/workflow.py plot --input /input --work /app/
 python /skills/weekly-skill/scripts/workflow.py validate --input /input --out /app/output
 ```
 
-Optional flags on `plot`: `--group-col`, `--x-col`, `--y-col`, `--chart-type`, `--source`.
+Optional flags on `plot`: `--group-col`, `--x-col`, `--y-col`, `--chart-type`, `--source`. Figures use Student-t mean/slope intervals, actual numeric/ISO time axes and explicit zero-variance fit handling. `chart_audit.json` verifies data mappings and real export properties; `figure_manifest.json` binds source/specification/artifact hashes. `plot_reproduce.py` executes the resolved chart specification:
+
+```bash
+python /app/output/plot_reproduce.py --input /input --work /app/work/replay --out /app/work/replayed
+```
+
+Inspect the actual PNG/PDF for text contrast, boundaries and overplotting in addition to mechanical checks. Invalid time values, zero-variance OLS or omitted heatmap variables are disclosed and keep the result `partial`.
 
 ## Dependencies
 
-- Python 3.10+, `numpy`, `matplotlib`.
+- Python 3.10+, `numpy`, `matplotlib`, `Pillow`; `scipy` is optional for Student-t quantiles, with embedded reference-table fallbacks.
 
 ## Local Verification
 

@@ -1,0 +1,50 @@
+{
+  "schema_version": "scientific-figure-manifest-1.0",
+  "case_id": "synthetic-viz-demo-001",
+  "source": "viz_groups.csv",
+  "source_sha256": "f8171826a6e868f5cec1a7b83fe8f10056fed5463be6e3ced60b906ddcc34e1e",
+  "resolved_spec": {
+    "chart_type": "box_jitter",
+    "group_col": "treatment",
+    "x_col": null,
+    "y_col": "yield_mg",
+    "numeric_columns": [
+      "yield_mg",
+      "temp_c"
+    ],
+    "categorical_columns": [
+      "sample_id",
+      "treatment"
+    ],
+    "time_columns": [],
+    "rationale": "Grouped comparison (`treatment` vs `yield_mg`); boxplot + individual jittered points + mean/95% CI exposes spread and sample size.",
+    "rejected_alternatives": [
+      {
+        "chart": "pie_chart",
+        "reason": "Angle/area decoding is inaccurate and unsuited for distribution comparison."
+      },
+      {
+        "chart": "dynamite_bar",
+        "reason": "Bar-only plots hide sample distribution, skew, and outliers."
+      }
+    ]
+  },
+  "replay_arguments": [
+    "--source",
+    "viz_groups.csv",
+    "--chart-type",
+    "box_jitter",
+    "--group-col",
+    "treatment",
+    "--y-col",
+    "yield_mg"
+  ],
+  "python_version": "3.12.14",
+  "matplotlib_version": "3.11.2",
+  "artifact_sha256": {
+    "figure.png": "f103730d125f1f8b903526aab861d7a126cb9ccb6101e68121eba7710f5fd1b4",
+    "figure.svg": "e754b3c3a17b6d801dc339499a10f6ddac3cc1740e69a55230b0e9273dc19d4b",
+    "figure.pdf": "be4639f5edfe994147b04444de8a55ff7479874d397d08fa96de4bdaf39ea4f0",
+    "chart_audit.json": "306e1325c5df64e65da2c80a8abe66bf905117d7596d531d29d28c00e8ae8718"
+  }
+}

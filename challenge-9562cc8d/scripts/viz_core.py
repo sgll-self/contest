@@ -8,13 +8,16 @@ import math
 import re
 import sqlite3
 from collections import defaultdict
+from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import matplotlib
 matplotlib.use("Agg")
+import matplotlib.dates as mdates  # noqa: E402
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
+from PIL import Image  # noqa: E402
 
 OKABE_ITO = ["#0072B2", "#E69F00", "#009E73", "#D55E00", "#CC79A7", "#56B4E9", "#000000", "#F0E442"]
 MARKERS = ["o", "s", "^", "D", "v", "P", "X", "*"]
@@ -67,6 +70,47 @@ def parse_float(raw: str) -> Optional[float]:
         return None
 
 
+T_CRITICAL_95 = {
+    1: 12.7062, 2: 4.3027, 3: 3.1824, 4: 2.7764, 5: 2.5706,
+    6: 2.4469, 7: 2.3646, 8: 2.3060, 9: 2.2622, 10: 2.2281,
+    11: 2.2010, 12: 2.1788, 13: 2.1604, 14: 2.1448, 15: 2.1314,
+    16: 2.1199, 17: 2.1098, 18: 2.1009, 19: 2.0930, 20: 2.0860,
+    21: 2.0796, 22: 2.0739, 23: 2.0687, 24: 2.0639, 25: 2.0595,
+    26: 2.0555, 27: 2.0518, 28: 2.0484, 29: 2.0452, 30: 2.0423,
+    40: 2.0211, 60: 2.0003, 120: 1.9799,
+}
+
+
+def t_critical_95(df: int) -> tuple[float | None, str]:
+    if df < 1:
+        return None, "undefined for n<2"
+    try:
+        from scipy.stats import t as student_t  # type: ignore
+        return float(student_t.ppf(0.975, df)), "Student t quantile (SciPy)"
+    except Exception:
+        if df <= 30:
+            return T_CRITICAL_95[df], "Student t quantile (embedded reference table)"
+        lower_df = max(key for key in T_CRITICAL_95 if key <= df) if any(key <= df for key in T_CRITICAL_95) else 120
+        if df > 120:
+            return 1.96, "normal approximation for df>120 without SciPy"
+        return T_CRITICAL_95[lower_df], f"conservative embedded t value at df={lower_df} without SciPy"
+
+
+def parse_time_value(raw: str) -> tuple[float | None, str | None]:
+    numeric = parse_float(raw)
+    if numeric is not None:
+        return numeric, "numeric"
+    value = raw.strip()
+    if value.lower() in MISSING_TOKENS:
+        return None, None
+    try:
+        normalized = value.replace("/", "-")
+        parsed = datetime.fromisoformat(normalized.replace("Z", "+00:00"))
+        return float(mdates.date2num(parsed)), "ISO datetime"
+    except (ValueError, OverflowError):
+        return None, None
+
+
 def select_chart_spec(
     cols: List[str],
     rows: List[Dict[str, str]],
@@ -101,10 +145,24 @@ def select_chart_spec(
     g_cand = group_col
     if not g_cand:
         for c in cat_cols:
+            if c == x_col:
+                continue
             uniq = {r.get(c, "").strip() for r in rows if r.get(c, "").strip().lower() not in MISSING_TOKENS}
             if 2 <= len(uniq) <= 8:
                 g_cand = c
                 break
+
+    if not g_cand and chart_type != "correlation_heatmap":
+        for c in list(num_cols):
+            if re.search(r"(?:^|_)(?:class|group|treatment|category)(?:$|_)", c, re.I):
+                levels = {r.get(c, "").strip() for r in rows if r.get(c, "").strip().lower() not in MISSING_TOKENS}
+                if 2 <= len(levels) <= 8:
+                    g_cand = c
+                    break
+    if g_cand and g_cand in num_cols and chart_type != "correlation_heatmap":
+        num_cols = [c for c in num_cols if c != g_cand]
+        if y_col == g_cand:
+            raise ValueError("Grouping field cannot simultaneously be its own numeric outcome")
 
     lower_task = task_text.lower()
     if chart_type:
@@ -177,6 +235,9 @@ def render_chart(
         "axes.spines.right": False,
         "axes.linewidth": 1.0,
         "font.size": 10,
+        "pdf.fonttype": 42,
+        "ps.fonttype": 42,
+        "svg.fonttype": "none",
     })
 
     fig, ax = plt.subplots(figsize=(6.8, 4.4), dpi=300)
@@ -184,6 +245,7 @@ def render_chart(
     plotted_n = 0
     plotted_stats: Dict[str, Any] = {}
     error_bar_def = "none"
+    special_audit: Dict[str, Any] = {}
 
     if ctype == "box_jitter" and spec["group_col"] and spec["y_col"]:
         gcol, ycol = spec["group_col"], spec["y_col"]
@@ -209,20 +271,21 @@ def render_chart(
             arr = np.asarray(vals, dtype=float)
             mean = float(np.mean(arr))
             sd = float(np.std(arr, ddof=1)) if len(arr) > 1 else 0.0
-            ci95 = 1.96 * sd / math.sqrt(len(arr)) if len(arr) > 1 else 0.0
-            ax.errorbar(idx + 1.24, mean, yerr=ci95, fmt="D", color="#111111", markersize=4.5, capsize=3, linewidth=1.2, zorder=4)
-            plotted_stats[lbl] = {"n": len(vals), "median": round(float(np.median(arr)), 4), "mean": round(mean, 4), "ci95_half": round(ci95, 4), "min": float(np.min(arr)), "max": float(np.max(arr))}
+            tc, tc_method = t_critical_95(len(arr) - 1)
+            ci95 = float(tc) * sd / math.sqrt(len(arr)) if tc is not None else None
+            ax.errorbar(idx + 1.24, mean, yerr=ci95 if ci95 is not None else 0.0, fmt="D", color="#111111", markersize=4.5, capsize=3, linewidth=1.2, zorder=4)
+            plotted_stats[lbl] = {"n": len(vals), "median": round(float(np.median(arr)), 4), "mean": round(mean, 4), "ci95_half": round(ci95, 4) if ci95 is not None else None, "ci95_df": len(vals) - 1 if len(vals) > 1 else None, "ci95_method": tc_method, "min": float(np.min(arr)), "max": float(np.max(arr))}
         ax.set_xticks(range(1, len(labels) + 1))
         ax.set_xticklabels([f"{k}\n(n={len(buckets[k])})" for k in labels])
         y_unit = units.get(ycol, "")
         ax.set_ylabel(f"{ycol} ({y_unit})" if y_unit else ycol)
         ax.set_xlabel(gcol)
-        error_bar_def = "Box=IQR with median line; black diamond/whisker=mean ± 95% CI (normal approx); points=individual observations"
+        error_bar_def = "Box=IQR with median line; black diamond/whisker=mean ± Student-t 95% CI (n-1 df; CI undefined for n=1); points=individual observations"
         ax.legend(frameon=False, fontsize=8.5, loc="best")
 
     elif ctype == "correlation_heatmap":
-        variables = list(spec.get("numeric_columns", []))[:12]
-        omitted = list(spec.get("numeric_columns", []))[12:]
+        variables = list(spec.get("numeric_columns", []))[:20]
+        omitted = list(spec.get("numeric_columns", []))[20:]
         p = len(variables)
         if p < 2:
             raise ValueError("Correlation heatmap requires at least two numeric fields")
@@ -257,7 +320,8 @@ def render_chart(
             for j in range(p):
                 value = matrix[i, j]
                 label = "NA" if not np.isfinite(value) else f"{value:.2f}"
-                ax.text(j, i, label, ha="center", va="center", fontsize=7, color="#111111")
+                text_color = "white" if np.isfinite(value) and abs(value) >= 0.65 else "#111111"
+                ax.text(j, i, label, ha="center", va="center", fontsize=7, color=text_color)
         ax.set_xticks(np.arange(-0.5, p, 1), minor=True)
         ax.set_yticks(np.arange(-0.5, p, 1), minor=True)
         ax.grid(which="minor", color="white", linewidth=0.8)
@@ -285,29 +349,56 @@ def render_chart(
             ax.scatter(xs, ys, color=OKABE_ITO[idx % len(OKABE_ITO)], marker=MARKERS[idx % len(MARKERS)], s=32, alpha=0.85, label=f"{grp} (n={len(xs)})")
         all_x = np.array([x for x, _, _ in pts], dtype=float)
         all_y = np.array([y for _, y, _ in pts], dtype=float)
-        slope, intercept = np.polyfit(all_x, all_y, 1)
-        x_line = np.linspace(float(np.min(all_x)), float(np.max(all_x)), 100)
-        y_line = slope * x_line + intercept
-        r_val = float(np.corrcoef(all_x, all_y)[0, 1]) if np.std(all_x) > 0 and np.std(all_y) > 0 else 0.0
-        ax.plot(x_line, y_line, color="#111111", linestyle="--", linewidth=1.4, label=f"OLS fit (r={r_val:.3f}, R²={r_val**2:.3f})")
+        r_val = float(np.corrcoef(all_x, all_y)[0, 1]) if np.std(all_x) > 0 and np.std(all_y) > 0 else None
+        fit: Dict[str, Any] = {"scope": "pooled unadjusted OLS across valid pairs; group-colored points do not imply group-adjusted regression"}
+        if np.std(all_x) > 0:
+            slope, intercept = np.polyfit(all_x, all_y, 1)
+            x_line = np.linspace(float(np.min(all_x)), float(np.max(all_x)), 100)
+            y_line = slope * x_line + intercept
+            fit_label = f"Pooled OLS (slope={slope:.3g}; r={r_val:.3f})" if r_val is not None else f"Pooled OLS (slope={slope:.3g}; r=NA)"
+            ax.plot(x_line, y_line, color="#111111", linestyle="--", linewidth=1.4, label=fit_label)
+            residuals = all_y - (slope * all_x + intercept)
+            slope_ci = None
+            slope_se = None
+            if len(pts) > 2:
+                slope_se = math.sqrt(float(np.sum(residuals ** 2)) / (len(pts) - 2) / float(np.sum((all_x - np.mean(all_x)) ** 2)))
+                tc, tc_method = t_critical_95(len(pts) - 2)
+                if tc is not None:
+                    slope_ci = [round(float(slope - tc * slope_se), 6), round(float(slope + tc * slope_se), 6)]
+            fit.update({"status": "fitted", "slope": round(float(slope), 6), "intercept": round(float(intercept), 6), "slope_se": round(slope_se, 6) if slope_se is not None else None, "slope_ci95": slope_ci, "slope_ci_method": tc_method if len(pts) > 2 else "undefined for residual df<1", "r_squared": round(r_val ** 2, 4) if r_val is not None else 0.0})
+        else:
+            fit.update({"status": "not_fitted_zero_x_variance", "reason": "OLS slope is undefined when all x values are identical; individual points are still shown."})
         ax.set_xlabel(f"{xc} ({units[xc]})" if units.get(xc) else xc)
         ax.set_ylabel(f"{yc} ({units[yc]})" if units.get(yc) else yc)
-        error_bar_def = "OLS linear trendline across valid pairs (no data imputed)"
-        plotted_stats = {"n": plotted_n, "pearson_r": round(r_val, 4), "slope": round(float(slope), 5), "intercept": round(float(intercept), 5)}
+        error_bar_def = "Individual valid pairs; pooled unadjusted OLS only when x varies, with Student-t slope 95% CI when residual df>=1; no imputation"
+        plotted_stats = {"n": plotted_n, "pearson_r": round(r_val, 4) if r_val is not None else None, "fit": fit}
         ax.legend(frameon=False, fontsize=8.5, loc="best")
 
     elif ctype == "time_series" and spec["x_col"] and spec["y_col"]:
         xc, yc = spec["x_col"], spec["y_col"]
         gcol = spec.get("group_col")
         buckets_ts: Dict[str, List[Tuple[float, float]]] = defaultdict(list)
+        invalid_time = 0
+        time_kinds: set[str] = set()
         for idx_r, r in enumerate(rows):
             yv = parse_float(r.get(yc, ""))
-            xv = parse_float(r.get(xc, ""))
-            if xv is None:
-                xv = float(idx_r + 1)
+            if yv is None:
+                continue
+            xv, time_kind = parse_time_value(r.get(xc, ""))
+            if xv is None or time_kind is None:
+                invalid_time += 1
+                continue
+            time_kinds.add(time_kind)
             gv = r.get(gcol, "").strip() if gcol else "Series"
-            if yv is not None:
-                buckets_ts[gv or "Series"].append((xv, yv))
+            buckets_ts[gv or "Series"].append((xv, yv))
+        if len(time_kinds) > 1:
+            raise ValueError("Mixed numeric and ISO-date time encodings require explicit normalization before plotting")
+        if invalid_time:
+            special_audit["excluded_invalid_time_rows"] = invalid_time
+        special_audit["time_axis_encoding"] = next(iter(time_kinds)) if time_kinds else None
+        if time_kinds == {"ISO datetime"}:
+            ax.xaxis.set_major_formatter(mdates.DateFormatter("%Y-%m-%d"))
+            fig.autofmt_xdate()
         if not buckets_ts:
             raise ValueError("No valid time-series observations")
         for idx, (grp, pairs) in enumerate(buckets_ts.items()):
@@ -316,10 +407,10 @@ def render_chart(
             ys = [p[1] for p in pairs]
             plotted_n += len(pairs)
             ax.plot(xs, ys, color=OKABE_ITO[idx % len(OKABE_ITO)], marker=MARKERS[idx % len(MARKERS)], linestyle=LINESTYLES[idx % len(LINESTYLES)], linewidth=1.8, markersize=5, label=f"{grp} (n={len(pairs)})")
-            plotted_stats[grp] = {"n": len(pairs), "min_y": min(ys), "max_y": max(ys)}
+            plotted_stats[grp] = {"n": len(pairs), "min_x": min(xs), "max_x": max(xs), "min_y": min(ys), "max_y": max(ys)}
         ax.set_xlabel(f"{xc} ({units[xc]})" if units.get(xc) else xc)
         ax.set_ylabel(f"{yc} ({units[yc]})" if units.get(yc) else yc)
-        error_bar_def = "Direct observed points connected in sorted order"
+        error_bar_def = "Observed points connected in sorted, actually parsed numeric/ISO time order; invalid time values are excluded and counted, never replaced by row indices"
         ax.legend(frameon=False, fontsize=8.5, loc="best")
 
     else:
@@ -348,7 +439,10 @@ def render_chart(
         error_bar_def = "Exact counts from zero baseline"
 
     ax.set_title(f"{title} (N={plotted_n})", fontsize=11, pad=10)
-    ax.grid(axis="y", linestyle=":", alpha=0.35)
+    if ctype == "correlation_heatmap":
+        ax.grid(False, which="major")
+    else:
+        ax.grid(axis="y", linestyle=":", alpha=0.35)
     fig.tight_layout()
 
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -367,6 +461,44 @@ def render_chart(
         generated["pdf"] = pdf_path.name
     plt.close(fig)
 
+    consistency_checks: Dict[str, bool] = {}
+    if ctype == "box_jitter":
+        consistency_checks["group_point_counts"] = plotted_n == sum(int(v["n"]) for v in plotted_stats.values()) and plotted_n > 0
+        consistency_checks["student_t_ci_metadata"] = all(v.get("ci95_method") for v in plotted_stats.values())
+    elif ctype == "correlation_heatmap":
+        consistency_checks["matrix_dimensions"] = matrix.shape == (len(variables), len(variables)) and pair_n.shape == matrix.shape
+        consistency_checks["symmetric_pairs_and_correlations"] = bool(np.array_equal(pair_n, pair_n.T) and np.allclose(matrix, matrix.T, equal_nan=True))
+        consistency_checks["correlation_bounds"] = bool(np.all((matrix[~np.isnan(matrix)] >= -1.0) & (matrix[~np.isnan(matrix)] <= 1.0)))
+        consistency_checks["maximum_pair_n"] = plotted_n == int(pair_n.max()) and plotted_n >= 3
+    elif ctype == "scatter_regression":
+        consistency_checks["scatter_pair_count"] = plotted_stats.get("n") == plotted_n and plotted_n >= 2
+        consistency_checks["fit_status_explicit"] = plotted_stats.get("fit", {}).get("status") in {"fitted", "not_fitted_zero_x_variance"}
+    elif ctype == "time_series":
+        consistency_checks["series_point_counts"] = plotted_n == sum(int(v["n"]) for v in plotted_stats.values()) and plotted_n > 0
+        consistency_checks["actual_time_encoding"] = special_audit.get("time_axis_encoding") in {"numeric", "ISO datetime"}
+    else:
+        consistency_checks["category_counts"] = plotted_n == sum(int(v) for v in plotted_stats.values()) and plotted_n > 0
+
+    export_checks: Dict[str, bool] = {}
+    export_metadata: Dict[str, Any] = {}
+    if "png" in generated:
+        with Image.open(out_dir / generated["png"]) as image:
+            dpi_values = image.info.get("dpi", (0.0, 0.0))
+            export_checks["png_300_dpi"] = min(dpi_values) >= 299.0 and image.width > 300 and image.height > 300
+            export_metadata["png"] = {"width_px": image.width, "height_px": image.height, "dpi": [float(v) for v in dpi_values]}
+    if "svg" in generated:
+        svg_text = (out_dir / generated["svg"]).read_text(encoding="utf-8", errors="replace")
+        export_checks["svg_vector_content"] = "<svg" in svg_text and len(svg_text) > 1000
+    if "pdf" in generated:
+        export_checks["pdf_header"] = (out_dir / generated["pdf"]).read_bytes()[:4] == b"%PDF"
+    limitations: List[str] = []
+    if ctype == "correlation_heatmap" and plotted_stats.get("omitted_variables_over_display_limit"):
+        limitations.append(f"Variables omitted above display limit: {plotted_stats['omitted_variables_over_display_limit']}")
+    if special_audit.get("excluded_invalid_time_rows"):
+        limitations.append(f"Excluded {special_audit['excluded_invalid_time_rows']} rows with unparseable time values.")
+    if ctype == "scatter_regression" and plotted_stats.get("fit", {}).get("status") == "not_fitted_zero_x_variance":
+        limitations.append("OLS fit omitted because x has zero variance; scatter points remain available.")
+
     audit = {
         "chart_type": ctype,
         "plotted_observations": plotted_n,
@@ -375,6 +507,11 @@ def render_chart(
         "zero_baseline_enforced": ctype == "category_bar",
         "plotted_stats": plotted_stats,
         "exports": generated,
-        "data_visual_consistency_passed": plotted_n > 0,
+        "consistency_checks": consistency_checks,
+        "export_checks": export_checks,
+        "export_metadata": export_metadata,
+        "limitations": limitations,
+        **special_audit,
+        "data_visual_consistency_passed": bool(consistency_checks) and all(consistency_checks.values()) and all(export_checks.values()),
     }
     return audit

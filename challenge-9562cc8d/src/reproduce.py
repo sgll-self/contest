@@ -3,6 +3,9 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
+import shutil
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -14,6 +17,7 @@ if str(SCRIPTS) not in sys.path:
 
 from common_case import read_json, write_json, write_text  # noqa: E402
 from workflow import main as wf_main  # noqa: E402
+from viz_core import render_chart, select_chart_spec  # noqa: E402
 
 
 def _sha(p: Path) -> str:
@@ -64,6 +68,43 @@ def main() -> int:
             and hm_stats["correlation_matrix"][0][1] == 1.0
         )
 
+        ci_audit = render_chart(["g", "y"], [{"g": "A", "y": "1"}, {"g": "A", "y": "3"}, {"g": "B", "y": "5"}], {"chart_type": "box_jitter", "group_col": "g", "y_col": "y"}, t / "ci_figure")
+        ci_ok = ci_audit["plotted_stats"]["A"]["ci95_half"] == 12.7062 and ci_audit["plotted_stats"]["B"]["ci95_half"] is None and ci_audit["plotted_stats"]["B"]["ci95_df"] is None and ci_audit["data_visual_consistency_passed"]
+
+        zero_x_dir = t / "zero_x"
+        zero_x_dir.mkdir()
+        write_json(zero_x_dir / "case.json", {"case_id": "zero-x", "chart_type": "scatter_regression", "x_col": "x", "y_col": "y"})
+        (zero_x_dir / "xy.csv").write_text("x,y\n2,1\n2,3\n2,5\n", encoding="utf-8")
+        zero_x_rc = wf_main(["plot", "--input", str(zero_x_dir), "--work", str(t / "wzx"), "--out", str(t / "ozx")])
+        zero_x_audit = read_json(t / "ozx" / "chart_audit.json")["audit"]
+        zero_x_ok = zero_x_rc == 0 and zero_x_audit["plotted_stats"]["fit"]["status"] == "not_fitted_zero_x_variance" and zero_x_audit["plotted_stats"]["pearson_r"] is None and read_json(t / "ozx" / "result.json")["status"] == "partial"
+
+        time_dir = t / "time"
+        time_dir.mkdir()
+        write_json(time_dir / "case.json", {"case_id": "real-time-axis", "chart_type": "time_series", "x_col": "date", "y_col": "value"})
+        (time_dir / "series.csv").write_text("date,value\n2024-01-01,2\nnot-a-date,99\n2024-01-03,4\n2024-01-05,6\n", encoding="utf-8")
+        time_rc = wf_main(["plot", "--input", str(time_dir), "--work", str(t / "wt"), "--out", str(t / "ot")])
+        time_audit = read_json(t / "ot" / "chart_audit.json")["audit"]
+        time_ok = time_rc == 0 and time_audit["plotted_observations"] == 3 and time_audit["excluded_invalid_time_rows"] == 1 and time_audit["time_axis_encoding"] == "ISO datetime" and time_audit["plotted_stats"]["Series"]["min_x"] > 10000 and read_json(t / "ot" / "result.json")["status"] == "partial"
+
+        class_rows = [{"class": str(1 + i % 2), "feature": str(i + 0.5)} for i in range(12)]
+        class_spec = select_chart_spec(["class", "feature"], class_rows)
+        numeric_class_ok = class_spec["chart_type"] == "box_jitter" and class_spec["group_col"] == "class" and class_spec["y_col"] == "feature" and "class" not in class_spec["numeric_columns"]
+
+        method_edges = {"student_t_ci_and_n1": ci_ok, "zero_x_fit_honest": zero_x_ok, "invalid_time_not_row_index": time_ok, "numeric_class_not_self_outcome": numeric_class_ok}
+
+        replay_env = os.environ.copy()
+        replay_env["SKILL_ROOT"] = str(ROOT)
+        replay = subprocess.run([sys.executable, str(o1 / "plot_reproduce.py"), "--input", str(examples), "--work", str(t / "replay_work"), "--out", str(t / "replay_output")], env=replay_env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=120)
+        replay_ok = replay.returncode == 0 and read_json(t / "replay_output" / "chart_audit.json")["audit"] == read_json(o1 / "chart_audit.json")["audit"]
+        tampered = t / "tampered"
+        shutil.copytree(o1, tampered)
+        with (tampered / "figure.png").open("ab") as fh:
+            fh.write(b"tampered")
+        tamper_rc = wf_main(["validate", "--input", str(examples), "--work", str(t / "wta"), "--out", str(tampered)])
+        method_edges["executable_replay_identical"] = replay_ok
+        method_edges["tampered_png_rejected"] = tamper_rc == 2
+
         # Negative control: empty CSV
         empty_dir = t / "empty"
         empty_dir.mkdir()
@@ -76,7 +117,7 @@ def main() -> int:
         res = read_json(o1 / "result.json")
         val = read_json(o1 / "validation.json")
         neg = {
-            "passed": rc_sc == 0 and heatmap_ok and rc_empty == 0 and empty_res["status"] == "partial" and png_ok and svg_ok and pdf_ok and det_ok,
+            "passed": rc_sc == 0 and heatmap_ok and rc_empty == 0 and empty_res["status"] == "partial" and png_ok and svg_ok and pdf_ok and det_ok and all(method_edges.values()),
             "scatter_exit": rc_sc,
             "pairwise_complete_heatmap": heatmap_ok,
             "empty_status": empty_res["status"],
@@ -93,14 +134,16 @@ def main() -> int:
             "exports_valid": png_ok and svg_ok and pdf_ok,
             "determinism_passed": det_ok,
             "negative_controls_passed": neg["passed"],
+            "method_edge_checks_passed": all(method_edges.values()),
         }
         # Only copy UTF-8 text artifacts to execution/results/ (keep binary PNG/PDF in temp runtime dir)
-        for fn in ("chart_audit.json", "figure_caption.md", "plot_reproduce.py", "result.json", "validation.json"):
+        for fn in ("chart_audit.json", "figure_caption.md", "plot_reproduce.py", "figure_manifest.json", "result.json", "validation.json"):
             (results / fn).write_text((o1 / fn).read_text(encoding="utf-8"), encoding="utf-8", newline="\n")
         write_json(results / "negative_controls.json", neg)
+        write_json(results / "method_edge_checks.json", {"passed": all(method_edges.values()), "checks": method_edges})
         write_json(results / "metrics.json", metrics)
         write_text(ROOT / "execution" / "run.txt", f"reproduce: case_id={res['case_id']} status={res['status']} obs={metrics['plotted_observations']} exports={metrics['exports_valid']} det={det_ok}\n")
-        print(json.dumps({"metrics": metrics, "negative_controls": neg}, ensure_ascii=False))
+        print(json.dumps({"metrics": metrics, "negative_controls": neg, "method_edge_checks": method_edges}, ensure_ascii=False))
         return 0 if (val["valid"] and neg["passed"]) else 1
 
 

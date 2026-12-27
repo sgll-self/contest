@@ -27,6 +27,7 @@
     "figure.pdf": "figure.pdf",
     "chart_audit.json": "chart_audit.json",
     "figure_caption.md": "figure_caption.md",
-    "plot_reproduce.py": "plot_reproduce.py"
+    "plot_reproduce.py": "plot_reproduce.py",
+    "figure_manifest.json": "figure_manifest.json"
   }
 }

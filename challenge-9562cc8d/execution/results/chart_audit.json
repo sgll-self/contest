@@ -30,14 +30,16 @@
     "chart_type": "box_jitter",
     "plotted_observations": 17,
     "colorblind_safe_palette": "Okabe-Ito + redundant marker/linestyle",
-    "error_bar_definition": "Box=IQR with median line; black diamond/whisker=mean ± 95% CI (normal approx); points=individual observations",
+    "error_bar_definition": "Box=IQR with median line; black diamond/whisker=mean ± Student-t 95% CI (n-1 df; CI undefined for n=1); points=individual observations",
     "zero_baseline_enforced": false,
     "plotted_stats": {
       "Control": {
         "n": 6,
         "median": 43.3,
         "mean": 43.4,
-        "ci95_half": 1.1305,
+        "ci95_half": 1.4826,
+        "ci95_df": 5,
+        "ci95_method": "Student t quantile (SciPy)",
         "min": 41.7,
         "max": 45.2
       },
@@ -45,7 +47,9 @@
         "n": 5,
         "median": 60.1,
         "mean": 60.62,
-        "ci95_half": 2.0958,
+        "ci95_half": 2.9688,
+        "ci95_df": 4,
+        "ci95_method": "Student t quantile (SciPy)",
         "min": 58.3,
         "max": 64.5
       },
@@ -53,7 +57,9 @@
         "n": 6,
         "median": 52.0,
         "mean": 51.9167,
-        "ci95_half": 0.7598,
+        "ci95_half": 0.9965,
+        "ci95_df": 5,
+        "ci95_method": "Student t quantile (SciPy)",
         "min": 50.5,
         "max": 53.0
       }
@@ -63,6 +69,26 @@
       "svg": "figure.svg",
       "pdf": "figure.pdf"
     },
+    "consistency_checks": {
+      "group_point_counts": true,
+      "student_t_ci_metadata": true
+    },
+    "export_checks": {
+      "png_300_dpi": true,
+      "svg_vector_content": true,
+      "pdf_header": true
+    },
+    "export_metadata": {
+      "png": {
+        "width_px": 2010,
+        "height_px": 1290,
+        "dpi": [
+          299.9994,
+          299.9994
+        ]
+      }
+    },
+    "limitations": [],
     "data_visual_consistency_passed": true
   }
 }
