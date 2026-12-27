@@ -12,19 +12,19 @@
       "required": "PDF",
       "measured": "PDF",
       "pass": true,
-      "measurement_source": "file parser"
+      "measurement_source": "file parser and single-page check"
     },
-    "physical_size_mm": {
-      "required": [
-        100.0,
-        70.0
-      ],
-      "measured": [
-        100.00000076293945,
-        70.00000161064995
-      ],
+    "width_mm": {
+      "required": 89.0,
+      "measured": 88.99999927944606,
       "pass": true,
-      "measurement_source": "file dimensions and DPI/page box"
+      "measurement_source": "actual page box or TIFF pixels and DPI"
+    },
+    "height_mm": {
+      "required": "<= 70",
+      "measured": 66.75000080532499,
+      "pass": true,
+      "measurement_source": "actual page box or TIFF pixels and DPI"
     },
     "vector_content": {
       "required": true,
@@ -35,30 +35,29 @@
       "pass": true,
       "measurement_source": "PDF drawing operators/EPS source inspection"
     },
-    "font_embedding": {
-      "required": true,
-      "measured": [
-        {
-          "name": "DXUTCU+DejaVuSans",
-          "type": "Type0",
-          "embedded": true,
-          "xref": 16
-        }
-      ],
+    "fonts": {
+      "required": "embed",
+      "measured": "TrueType",
       "pass": true,
-      "measurement_source": "PyMuPDF font extraction"
+      "measurement_source": "PyMuPDF embedded-font extraction and text extraction"
     },
-    "minimum_line_width_pt": {
-      "required": 0.8,
-      "measured": 0.8,
+    "min_line_width_pt": {
+      "required": ">= 0.5",
+      "measured": 0.800000011920929,
       "pass": true,
-      "measurement_source": "matplotlib artist introspection after export settings"
+      "measurement_source": "actual PDF drawing widths/EPS setlinewidth operators"
     },
-    "file_size_bytes": {
-      "required": "not specified",
-      "measured": 12141,
+    "transparency": {
+      "required": "none",
+      "measured": "none",
       "pass": true,
-      "measurement_source": "filesystem stat"
+      "measurement_source": "PDF ExtGState/SMask/page-group or EPS transparency-operator inspection"
+    },
+    "file_size_mb": {
+      "required": "<= 5",
+      "measured": 0.011536598205566406,
+      "pass": true,
+      "measurement_source": "filesystem byte count divided by 1024^2"
     },
     "edge_clearance": {
       "required": "no detected edge clipping",
@@ -72,7 +71,11 @@
   },
   "export": {
     "format": "PDF",
-    "requested_dpi": null
+    "requested_dpi": null,
+    "transparency_flattening": {
+      "composited_color_fields": 44,
+      "unsupported_alpha_images": 0
+    }
   },
   "limitations": [
     "Edge clearance is a rendered-border heuristic, not a claim of external viewer compatibility."

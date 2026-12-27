@@ -1,9 +1,15 @@
 {
   "synthetic_demo": true,
+  "journal": "Synthetic Export Test",
   "file_name": "figure.eps",
   "format": "EPS",
-  "width_mm": 90,
-  "height_mm": 60,
-  "embed_fonts": true,
-  "min_line_width_pt": 0.8
+  "width_mm": 89,
+  "max_height_mm": 70,
+  "dpi": 300,
+  "color_mode": null,
+  "compression": null,
+  "transparency_allowed": false,
+  "fonts": "embed",
+  "min_line_width_pt": 0.5,
+  "max_file_size_mb": 5
 }

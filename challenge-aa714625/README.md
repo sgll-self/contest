@@ -1,27 +1,27 @@
 # Scientific Artwork Export and Preflight
 
-## Input
+## Input and entrypoint
 
-- A JSON specification containing at least `file_name`; recognized settings include `format`, `width_mm`, `height_mm`, `dpi`, `color_mode`, `compression`, `embed_fonts`, `min_line_width_pt`, and file-size limits. Common nested spellings are normalized.
-- A Python file defining `make_figure() -> matplotlib.figure.Figure`.
-
-## Call
+The evaluator directly invokes the root script; no runtime code generation is needed:
 
 ```bash
-python /skills/weekly-skill/scripts/export_artwork.py requirements.json figure_script.py output_directory
+python /skills/weekly-skill/export_artwork.py requirements.json figure_script.py output_directory
 ```
 
-The three positional arguments are the stable interface. No credentials, network service, personal path, or author-side manual step is required.
+Inputs are the official 12-field JSON (`file_name`, `format`, `width_mm`, `max_height_mm`, `dpi`, `color_mode`, `compression`, `transparency_allowed`, `fonts`, `min_line_width_pt`, `max_file_size_mb`, and journal metadata) and a Python file defining `make_figure() -> matplotlib.figure.Figure`. Each case is bounded to 120 seconds and requires no network or external renderer.
 
-## Output
+## Method
 
-- The requested TIFF, PDF, or EPS under its configured name.
-- `preflight.json`: each check has `required`, `measured`, `pass`, and `measurement_source`; `all_pass` aggregates them.
-- `preview.png` when a real renderer is available.
-- `result.json`: `case_id`, original output-contract fields when `case.json` is adjacent to the requirements, honest status, source files, uncertainties, changes, and artifact paths.
+- Resolve exact width and aspect-derived height under the maximum-height constraint.
+- Render TIFF natively at the requested DPI before RGB/CMYK/Grayscale conversion and LZW compression.
+- Preserve PDF/EPS vector content. For `fonts: embed`, request and verify embedded non-Type-3 TrueType text. For `fonts: outline`, convert visible text to paths and verify that no font or extractable text remains.
+- Composite translucent colors over white when transparency is forbidden; inspect actual PDF resources or EPS operators afterward.
+- Reopen the real file and measure page/pixel dimensions, effective embedded-image DPI, actual stroked-line widths, fonts, transparency and byte size.
+
+`preflight.json` uses the official `checks` keys. Every item has `required`, `measured`, boolean `pass` and a measurement source; `all_pass` is computed from those checks. `result.json` preserves `case_id` and adjacent output-contract fields when supplied, with real sources, artifact paths, status, uncertainty and changes. `preview.png` is emitted for TIFF/PDF and whenever an EPS renderer is actually available.
 
 ## Dependencies and limits
 
-Python 3, NumPy, Matplotlib, and Pillow are required. PyMuPDF is used for PDF inspection and preview. EPS structural inspection uses the Document Structuring Conventions; EPS preview additionally requires a renderer supported by PyMuPDF. Font inspection establishes what the file contains, not compatibility with untested external software. Edge clearance uses non-white border pixels as a diagnostic and must be paired with visual inspection.
+Python 3, NumPy, Matplotlib, Pillow and PyMuPDF are the only runtime dependencies. EPS without a renderer receives structural inspection only; no visual compatibility is claimed. Border-pixel analysis is a clipping diagnostic, not certification for Acrobat, Illustrator or a printer. Pixel-wise alpha images that cannot be composited faithfully remain a preflight failure rather than having alpha silently discarded.
 
-`examples/` contains synthetic demonstration inputs only. `src/reproduce.py` executes all three formats and a failure case; `verify_gain.py` independently checks those test records. Official cases and scores are produced only by the platform.
+`examples/` contains synthetic inputs only. `src/reproduce.py` tests TIFF, embedded and outlined PDF/EPS through the root entrypoint with a 120-second timeout, plus missing-entry and low-resolution-bitmap negative controls. `verify_gain.py` independently checks official field names, units and measured outcomes. Official cases and scores come only from the platform.

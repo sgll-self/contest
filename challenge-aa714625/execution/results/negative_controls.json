@@ -1,5 +1,6 @@
 {
   "passed": true,
   "missing_make_figure_exit": 2,
+  "low_resolution_bitmap_rejected": true,
   "failure_was_recorded": true
 }

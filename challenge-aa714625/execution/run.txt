@@ -1,1 +1,1 @@
-Real TIFF/PDF/EPS export and re-read checks; see metrics.json and per-format preflight reports.
+Official root entrypoint: TIFF, PDF, EPS, outlined PDF and outlined EPS exports re-read within a 120-second per-case timeout; see metrics and preflight reports.

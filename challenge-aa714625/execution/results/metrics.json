@@ -4,16 +4,17 @@
     "tiff": {
       "exit_code": 0,
       "all_pass": true,
-      "file_bytes": 68436,
+      "file_bytes": 71310,
       "checks": {
         "file_readable": true,
         "format": true,
-        "physical_size_mm": true,
-        "resolution_dpi": true,
+        "width_mm": true,
+        "height_mm": true,
+        "dpi": true,
         "color_mode": true,
         "compression": true,
-        "minimum_line_width_pt": true,
-        "file_size_bytes": true,
+        "transparency": true,
+        "file_size_mb": true,
         "edge_clearance": true
       },
       "preview_exists": true
@@ -21,15 +22,17 @@
     "pdf": {
       "exit_code": 0,
       "all_pass": true,
-      "file_bytes": 12141,
+      "file_bytes": 12097,
       "checks": {
         "file_readable": true,
         "format": true,
-        "physical_size_mm": true,
+        "width_mm": true,
+        "height_mm": true,
         "vector_content": true,
-        "font_embedding": true,
-        "minimum_line_width_pt": true,
-        "file_size_bytes": true,
+        "fonts": true,
+        "min_line_width_pt": true,
+        "transparency": true,
+        "file_size_mb": true,
         "edge_clearance": true
       },
       "preview_exists": true
@@ -37,20 +40,60 @@
     "eps": {
       "exit_code": 0,
       "all_pass": true,
-      "file_bytes": 32580,
+      "file_bytes": 32600,
       "checks": {
         "file_readable": true,
         "format": true,
-        "physical_size_mm": true,
+        "width_mm": true,
+        "height_mm": true,
         "vector_content": true,
-        "font_embedding": true,
-        "minimum_line_width_pt": true,
-        "file_size_bytes": true,
+        "fonts": true,
+        "min_line_width_pt": true,
+        "transparency": true,
+        "file_size_mb": true
+      },
+      "preview_exists": false
+    },
+    "pdf_outline": {
+      "exit_code": 0,
+      "all_pass": true,
+      "file_bytes": 22013,
+      "checks": {
+        "file_readable": true,
+        "format": true,
+        "width_mm": true,
+        "height_mm": true,
+        "vector_content": true,
+        "fonts": true,
+        "min_line_width_pt": true,
+        "transparency": true,
+        "file_size_mb": true,
         "edge_clearance": true
+      },
+      "preview_exists": true
+    },
+    "eps_outline": {
+      "exit_code": 0,
+      "all_pass": true,
+      "file_bytes": 71766,
+      "checks": {
+        "file_readable": true,
+        "format": true,
+        "width_mm": true,
+        "height_mm": true,
+        "vector_content": true,
+        "fonts": true,
+        "min_line_width_pt": true,
+        "transparency": true,
+        "file_size_mb": true
       },
       "preview_exists": false
     }
   },
+  "outline_reference_mean_abs_pixel_difference": 0.030243872048057396,
+  "outline_visual_similarity": true,
   "negative_controls_passed": true,
+  "official_root_entrypoint": true,
+  "per_case_timeout_seconds": 120,
   "passed": true
 }

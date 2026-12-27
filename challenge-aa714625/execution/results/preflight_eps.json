@@ -12,19 +12,19 @@
       "required": "EPS",
       "measured": "EPS",
       "pass": true,
-      "measurement_source": "file parser"
+      "measurement_source": "file parser and single-page check"
     },
-    "physical_size_mm": {
-      "required": [
-        90.0,
-        60.0
-      ],
-      "measured": [
-        89.99999991666667,
-        59.999999944444454
-      ],
+    "width_mm": {
+      "required": 89.0,
+      "measured": 89.00000015277777,
       "pass": true,
-      "measurement_source": "file dimensions and DPI/page box"
+      "measurement_source": "actual page box or TIFF pixels and DPI"
+    },
+    "height_mm": {
+      "required": "<= 70",
+      "measured": 66.74999985000001,
+      "pass": true,
+      "measurement_source": "actual page box or TIFF pixels and DPI"
     },
     "vector_content": {
       "required": true,
@@ -35,39 +35,38 @@
       "pass": true,
       "measurement_source": "PDF drawing operators/EPS source inspection"
     },
-    "font_embedding": {
-      "required": true,
-      "measured": {
-        "embedded": [
-          "DejaVuSans-0"
-        ],
-        "declared": []
-      },
+    "fonts": {
+      "required": "embed",
+      "measured": "TrueType",
       "pass": true,
-      "measurement_source": "EPS DSC BeginFont inspection"
+      "measurement_source": "EPS font dictionaries, glyph data and text operators"
     },
-    "minimum_line_width_pt": {
-      "required": 0.8,
+    "min_line_width_pt": {
+      "required": ">= 0.5",
       "measured": 0.8,
       "pass": true,
-      "measurement_source": "matplotlib artist introspection after export settings"
+      "measurement_source": "actual PDF drawing widths/EPS setlinewidth operators"
     },
-    "file_size_bytes": {
-      "required": "not specified",
-      "measured": 32580,
+    "transparency": {
+      "required": "none",
+      "measured": "none",
       "pass": true,
-      "measurement_source": "filesystem stat"
+      "measurement_source": "PDF ExtGState/SMask/page-group or EPS transparency-operator inspection"
     },
-    "edge_clearance": {
-      "required": "not measurable without EPS renderer",
-      "measured": "No EPS renderer available: FileDataError",
+    "file_size_mb": {
+      "required": "<= 5",
+      "measured": 0.03108978271484375,
       "pass": true,
-      "measurement_source": "structural EPS inspection only"
+      "measurement_source": "filesystem byte count divided by 1024^2"
     }
   },
   "export": {
     "format": "EPS",
-    "requested_dpi": null
+    "requested_dpi": null,
+    "transparency_flattening": {
+      "composited_color_fields": 44,
+      "unsupported_alpha_images": 0
+    }
   },
   "limitations": [
     "Edge clearance is a rendered-border heuristic, not a claim of external viewer compatibility.",

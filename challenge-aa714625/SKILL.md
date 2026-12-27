@@ -17,15 +17,19 @@ Entry: `/skills/weekly-skill/SKILL.md`. This Skill starts from the supplied `mak
 2. Save an honest partial `/app/output/result.json` with `case_id` and every `output_contract` field, then run:
 
 ```bash
-python /skills/weekly-skill/scripts/export_artwork.py /input/<requirements.json> /input/<figure_script.py> /app/output
+python /skills/weekly-skill/export_artwork.py /input/<requirements.json> /input/<figure_script.py> /app/output
 ```
 
 3. Open `/app/output/preflight.json`, the exported file, and `preview.png` when present. Inspect the preview for clipping, missing glyphs, and layout errors. If a check fails, correct the export settings and rerun; do not edit measured values manually. Finish `result.json` with real artifact paths, sources, uncertainty, and changes.
 
 ## Rules
 
-- TIFF pixels are rendered natively at the requested DPI before color conversion and compression; changing only a DPI header is not accepted.
-- PDF/EPS preserve vector artists where the input and format permit. TrueType font embedding is requested with Matplotlib font type 42 and then inspected in the actual output.
-- No `bbox_inches='tight'` when it would change the required physical dimensions.
-- `all_pass` is the conjunction of measured checks. An unavailable measurement or renderer is reported, never replaced with a guessed pass. Border analysis is a heuristic and does not certify Acrobat, Illustrator, or printer compatibility.
+- The evaluator invokes the root `export_artwork.py` directly; each case must finish within 120 seconds using only Matplotlib, NumPy, Pillow and PyMuPDF. Do not require network access, Ghostscript, Inkscape or runtime script invention.
+- Honor the official 12-field schema. `width_mm` is exact within ±0.5 mm; absent `height_mm` is derived from source aspect ratio and capped by `max_height_mm`. TIFF color is `RGB`, `CMYK`, or `Grayscale`, and compression is `LZW` or null.
+- TIFF pixels are rendered natively at the requested DPI before color conversion and compression; changing only a DPI header is not accepted. PDF embedded-image DPI is measured from pixel dimensions and actual page placement.
+- PDF/EPS preserve vector artists. `fonts: embed` requires embedded, extractable non-Type-3 text; `fonts: outline` converts every visible text object to vector paths and verifies that no font or extractable text remains.
+- When transparency is forbidden, translucent colors are composited over white before export, then actual alpha, ExtGState, soft-mask and transparency-group evidence is checked. Unsupported pixel-wise alpha is not silently discarded.
+- Minimum line width is measured from actual PDF drawings or EPS `setlinewidth` operators, not only from Matplotlib artist settings.
+- `checks` uses the official keys and units: `format`, `width_mm`, `height_mm`, `file_size_mb`, plus format-specific `dpi`, `color_mode`, `compression`, `fonts`, `min_line_width_pt` and `transparency` as required. `all_pass` is their conjunction with any additional integrity checks.
+- No `bbox_inches='tight'` when it would change required physical dimensions. An unavailable measurement or renderer is reported, never replaced with a guessed pass. Border analysis is a heuristic and does not certify external viewer compatibility.
 - A failed preflight retains the file and report with `status: partial`; an execution failure records the exception. Never suppress a failed required check merely to complete the run.

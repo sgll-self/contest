@@ -12,26 +12,23 @@
       "required": "TIFF",
       "measured": "TIFF",
       "pass": true,
-      "measurement_source": "file parser"
+      "measurement_source": "file parser and single-page check"
     },
-    "physical_size_mm": {
-      "required": [
-        90.0,
-        60.0
-      ],
-      "measured": [
-        89.916,
-        59.944
-      ],
+    "width_mm": {
+      "required": 89.0,
+      "measured": 88.98466666666666,
       "pass": true,
-      "measurement_source": "file dimensions and DPI/page box"
+      "measurement_source": "actual page box or TIFF pixels and DPI"
     },
-    "resolution_dpi": {
+    "height_mm": {
+      "required": "<= 120",
+      "measured": 66.71733333333333,
+      "pass": true,
+      "measurement_source": "actual page box or TIFF pixels and DPI"
+    },
+    "dpi": {
       "required": 300,
-      "measured": [
-        300.0,
-        300.0
-      ],
+      "measured": 300.0,
       "pass": true,
       "measurement_source": "TIFF metadata after native rasterization"
     },
@@ -42,24 +39,22 @@
       "measurement_source": "Pillow image mode"
     },
     "compression": {
-      "required": "tiff_lzw",
-      "measured": "tiff_lzw",
+      "required": "LZW",
+      "measured": "LZW",
       "pass": true,
-      "measurement_source": "Pillow TIFF tag"
+      "measurement_source": "Pillow TIFF compression tag"
     },
-    "minimum_line_width_pt": {
-      "required": 1.0,
-      "measured": 1.0,
+    "transparency": {
+      "required": "none",
+      "measured": "none",
       "pass": true,
-      "measurement_source": "matplotlib artist introspection after export settings"
+      "measurement_source": "TIFF mode contains no alpha channel"
     },
-    "file_size_bytes": {
-      "required": {
-        "maximum": 8388608.0
-      },
-      "measured": 68436,
+    "file_size_mb": {
+      "required": "<= 5",
+      "measured": 0.06800651550292969,
       "pass": true,
-      "measurement_source": "filesystem stat"
+      "measurement_source": "filesystem byte count divided by 1024^2"
     },
     "edge_clearance": {
       "required": "no detected edge clipping",
@@ -75,8 +70,8 @@
     "format": "TIFF",
     "requested_dpi": 300,
     "native_raster_pixels": [
-      1062,
-      708
+      1051,
+      788
     ],
     "rasterization_dpi": 300
   },
