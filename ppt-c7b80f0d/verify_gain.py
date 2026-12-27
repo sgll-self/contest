@@ -19,6 +19,9 @@ def main() -> int:
         "figure_not_distorted": m["source_figure_aspect_preserved"],
         "honest_rendering": m["honest_rendering_status"],
         "bad_quote_negative_control": m["invalid_quote_rejected"],
+        "rollback_artifact_verified": m["rollback_artifact_verified"],
+        "real_pdf_page_clip": m["pdf_page_clip_verified"],
+        "exact_count_contract": m["boolean_count_not_one"] and m["wrong_count_rejected"],
     }
     passed = all(checks.values())
     print(json.dumps({"passed": passed, "checks": checks}, ensure_ascii=False))

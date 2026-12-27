@@ -11,5 +11,9 @@
   "honest_rendering_status": true,
   "invalid_quote_rejected": true,
   "validation_exit": 0,
+  "rollback_artifact_verified": true,
+  "pdf_page_clip_verified": true,
+  "boolean_count_not_one": true,
+  "wrong_count_rejected": true,
   "passed": true
 }

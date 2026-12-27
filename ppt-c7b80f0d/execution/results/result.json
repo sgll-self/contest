@@ -12,11 +12,11 @@
   "sources": [
     {
       "path": "paper.pdf",
-      "sha256": "45f36f2d21c6b1559b167dbe69ca206d19c8a82c99b9bc1622ed0d2cc1fd64fb"
+      "sha256": "f3bbc269f9a518c223947d9de9f4b4a081eb96a22d549d09990256b6cd65a2a1"
     },
     {
       "path": "template.pptx",
-      "sha256": "d5ea69507786104c043937b428acbc87e7065ddcdab62ef0c2ef4e23c28bdf0a"
+      "sha256": "7611a07b6766ac5f39a6ebd991ba2d69b3a9bbb05ddba1b1ec5208ea8e8099a5"
     },
     {
       "path": "result_chart.png",
@@ -34,8 +34,11 @@
     "slide_plan.json": "slide_plan.json",
     "evidence_map.json": "evidence_map.json",
     "layout_audit.json": "layout_audit.json",
+    "version_record.json": "version_record.json",
     "render_report.json": "render_report.json"
   },
   "presentation": "presentation.pptx",
-  "evidence_map": "evidence_map.json"
+  "evidence_map": "evidence_map.json",
+  "version_record": "version_record.json",
+  "rollback_artifact": "versions\\presentation_1cd1ee2ba1b234f2.pptx"
 }

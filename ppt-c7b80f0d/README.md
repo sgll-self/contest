@@ -26,7 +26,7 @@ A figure may instead specify `source`, `source_page`, and normalized `clip: [x0,
 
 ## Calls and outputs
 
-Run `prepare → build → validate` with `/input`, `/app/work`, `/app/output`. `build --plan <file>` selects another plan. `render` retries PDF/PNG rendering after an office renderer becomes available. Outputs include PPTX, plan, evidence map, layout audit, render report, and—only after successful rendering—PDF and per-slide PNGs.
+Run `prepare → build → validate` with `/input`, `/app/work`, `/app/output`. `build --plan <file>` selects another plan. Every generated slide requires verified evidence; declared and actual slide counts must match, while boolean `exact_slide_count: true` is not interpreted as one slide. Each rebuild stores the prior PPTX under `versions/` and records current/rollback hashes. `render` retries PDF/PNG rendering after an office renderer becomes available. Outputs include PPTX, plan, evidence map, layout audit, version record, render report, and—only after successful rendering—PDF and per-slide PNGs.
 
 ## Dependencies and limits
 

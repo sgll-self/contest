@@ -1,0 +1,10 @@
+{
+  "plan_sha256": "bff3da8d239aa9c80130b13693af59d15833c30cfd946d126e43b354c42eb7bd",
+  "presentation_sha256": "b06df911d620637753c3a6b1c017e97e18fb7864e3ac106e952b12b5023907f7",
+  "previous_presentation_sha256": "1cd1ee2ba1b234f269363a9c92ea3a8a8d9a55cdb78e3bb9a3ddc96a58aa36ac",
+  "rollback_artifact": "versions\\presentation_1cd1ee2ba1b234f2.pptx",
+  "source_sha256": {
+    "[workspace]": "f3bbc269f9a518c223947d9de9f4b4a081eb96a22d549d09990256b6cd65a2a1",
+    "target_template": "7611a07b6766ac5f39a6ebd991ba2d69b3a9bbb05ddba1b1ec5208ea8e8099a5"
+  }
+}
