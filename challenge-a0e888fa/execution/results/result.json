@@ -34,6 +34,8 @@
     "data_quality_report.json": "data_quality_report.json",
     "data_quality_report.md": "data_quality_report.md",
     "cleaning_changelog.json": "cleaning_changelog.json",
-    "cleaning_rules.json": "cleaning_rules.json"
+    "cleaning_rules.json": "cleaning_rules.json",
+    "reproduce_cleaning.py": "reproduce_cleaning.py",
+    "cleaning_manifest.json": "cleaning_manifest.json"
   }
 }

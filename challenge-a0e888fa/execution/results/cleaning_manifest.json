@@ -1,0 +1,16 @@
+{
+  "schema_version": "scientific-cleaning-manifest-1.0",
+  "case_id": "synthetic-cleaning-demo-001",
+  "source": "dirty_samples.csv",
+  "source_sha256": "eaf3c3222a041909272f806ae59ced79fd8ef6fa35a56f524a7b94dcf44fbef7",
+  "source_encoding": "utf-8-sig",
+  "dictionary_used": true,
+  "workorder_used": true,
+  "python_version": "3.12.14",
+  "cleaned_data_sha256": "95de2a1da5099418ef374d90b03ed8edf59a43773beb66951b19fa6fdfdf34b2",
+  "quality_report_sha256": "f0e3a5ac5361a490bb015974d89da6457c878c3ea371ac52f6b6a0fcad56eb30",
+  "replay_arguments": [
+    "--source",
+    "dirty_samples.csv"
+  ]
+}

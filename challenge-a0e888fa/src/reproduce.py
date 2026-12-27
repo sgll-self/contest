@@ -3,6 +3,9 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
+import shutil
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -62,11 +65,46 @@ def main() -> int:
             [{"sample_id": "S1", "value": "1.0"}, {"sample_id": "S1", "value": "2.0"}],
             workorder={"primary_key": ["sample_id"]},
         )
-        conflict_ok = conflict["rows_out"] == 2 and conflict["duplicates_removed"] == 0
+        conflict_ok = conflict["rows_out"] == 2 and conflict["duplicates_removed"] == 0 and sum(conflict["unresolved_issue_counts"].values()) == 1
+        duplicate_missing = clean_dataset(["sample_id", "value"], [{"sample_id": "S1", "value": "NA"}, {"sample_id": "S1", "value": "NA"}])
+        duplicate_missing_ok = duplicate_missing["rows_out"] == 1 and duplicate_missing["pre_dedup_classified_nulls"]["value"] == 2 and duplicate_missing["removed_missing_breakdown"]["value"]["missing_entry"] == 1 and duplicate_missing["post_clean_nulls"]["value"] == 1 and duplicate_missing["field_level_reconciliation"]["value"]["passed"]
+        zero_key = clean_dataset(["sample_id", "value"], [{"sample_id": "0", "value": "1"}, {"sample_id": "0", "value": "1"}], workorder={"primary_key": "sample_id"})
+        zero_key_ok = zero_key["rows_out"] == 1 and zero_key["duplicates_removed"] == 1
+        invalid_date = clean_dataset(["date"], [{"date": "2024-02-30"}], dictionary={"columns": {"date": {"type": "date"}}})
+        invalid_date_ok = invalid_date["unresolved_issue_counts"].get("date:invalid_date") == 1 and invalid_date["cleaned_rows"][0]["date"] == "2024-02-30"
+
+        unresolved_dir = t / "unresolved"
+        unresolved_dir.mkdir()
+        write_json(unresolved_dir / "case.json", {
+            "case_id": "unmapped-and-conflict", "data_file": "data.csv",
+            "data_dictionary": {"columns": {"sample_id": {"type": "text"}, "value": {"type": "numeric", "source_unit": "mystery", "target_unit": "mg/L"}}},
+            "workorder": {"primary_key": "sample_id"},
+        })
+        (unresolved_dir / "data.csv").write_text("sample_id,value\nS1,1\nS1,2\n", encoding="utf-8")
+        unresolved_rc = wf_main(["clean", "--input", str(unresolved_dir), "--work", str(t / "wu"), "--out", str(t / "ou")])
+        unresolved_result = read_json(t / "ou" / "result.json")
+        unresolved_report = read_json(t / "ou" / "data_quality_report.json")
+        unresolved_status_ok = unresolved_rc == 0 and unresolved_result["status"] == "partial" and unresolved_report["unresolved_issue_counts"].get("value:unmapped_unit") == 2 and unresolved_report["unresolved_issue_counts"].get("conflicting_primary_key_retained") == 1
+
+        replay_env = os.environ.copy()
+        replay_env["SKILL_ROOT"] = str(ROOT)
+        replay = subprocess.run([sys.executable, str(o1 / "reproduce_cleaning.py"), "--input", str(examples), "--work", str(t / "replay_work"), "--out", str(t / "replay_output")], env=replay_env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=120)
+        replay_ok = replay.returncode == 0 and _sha(t / "replay_output" / "cleaned_data.csv") == _sha(o1 / "cleaned_data.csv")
+        tampered = t / "tampered"
+        shutil.copytree(o1, tampered)
+        with (tampered / "cleaned_data.csv").open("a", encoding="utf-8", newline="") as fh:
+            fh.write("tampered,1,,\n")
+        tamper_rc = wf_main(["validate", "--input", str(examples), "--work", str(t / "wt"), "--out", str(tampered)])
+        tamper_ok = tamper_rc == 2
+        edge_checks = {
+            "duplicate_missing_reconciled": duplicate_missing_ok, "numeric_zero_primary_key": zero_key_ok,
+            "invalid_date_flagged_not_normalized": invalid_date_ok, "unresolved_units_and_conflicts_partial": unresolved_status_ok,
+            "executable_replay_identical": replay_ok, "tampered_output_rejected": tamper_ok,
+        }
         res = read_json(o1 / "result.json")
         val = read_json(o1 / "validation.json")
         neg = {
-            "passed": rc_missing == 2 and rc_empty == 0 and empty_res["status"] == "partial" and det_ok and conflict_ok,
+            "passed": rc_missing == 2 and rc_empty == 0 and empty_res["status"] == "partial" and det_ok and conflict_ok and all(edge_checks.values()),
             "missing_input_exit": rc_missing,
             "empty_table_status": empty_res["status"],
             "conflicting_repeated_measurements_retained": conflict_ok,
@@ -82,17 +120,19 @@ def main() -> int:
             "consistency_passed": rep["consistency_check"]["passed"],
             "determinism_passed": det_ok,
             "negative_controls_passed": neg["passed"],
+            "edge_case_checks_passed": all(edge_checks.values()),
         }
-        for fn in ("cleaned_data.csv", "data_quality_report.json", "data_quality_report.md", "cleaning_changelog.json", "cleaning_rules.json", "result.json", "validation.json"):
+        for fn in ("cleaned_data.csv", "data_quality_report.json", "data_quality_report.md", "cleaning_changelog.json", "cleaning_rules.json", "reproduce_cleaning.py", "cleaning_manifest.json", "result.json", "validation.json"):
             (results / fn).write_text((o1 / fn).read_text(encoding="utf-8"), encoding="utf-8", newline="\n")
         write_json(results / "negative_controls.json", neg)
+        write_json(results / "edge_case_checks.json", {"passed": all(edge_checks.values()), "checks": edge_checks})
         write_json(results / "metrics.json", metrics)
         write_text(
             ROOT / "execution" / "run.txt",
             f"reproduce: case_id={res['case_id']} status={res['status']} valid={val['valid']} "
             f"rows={rep['rows_in']}->{rep['rows_out']} det={det_ok} neg={neg['passed']}\n",
         )
-        print(json.dumps({"metrics": metrics, "negative_controls": neg}, ensure_ascii=False))
+        print(json.dumps({"metrics": metrics, "negative_controls": neg, "edge_case_checks": edge_checks}, ensure_ascii=False))
         return 0 if (val["valid"] and neg["passed"]) else 1
 
 

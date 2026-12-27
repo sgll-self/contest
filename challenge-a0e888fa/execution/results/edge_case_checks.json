@@ -1,0 +1,11 @@
+{
+  "passed": true,
+  "checks": {
+    "duplicate_missing_reconciled": true,
+    "numeric_zero_primary_key": true,
+    "invalid_date_flagged_not_normalized": true,
+    "unresolved_units_and_conflicts_partial": true,
+    "executable_replay_identical": true,
+    "tampered_output_rejected": true
+  }
+}

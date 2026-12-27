@@ -1,11 +1,74 @@
 {
+  "schema_version": "scientific-cleaning-rules-1.1",
   "dictionary_used": true,
   "workorder_used": true,
+  "dictionary": {
+    "synthetic_demo": true,
+    "missing_sentinels": [
+      -999,
+      -9999
+    ],
+    "columns": {
+      "sample_id": {
+        "type": "string"
+      },
+      "batch": {
+        "type": "string"
+      },
+      "sampled_at": {
+        "type": "date"
+      },
+      "conc": {
+        "type": "numeric",
+        "target_unit": "mg/L",
+        "min": 0.0,
+        "max": 500.0
+      },
+      "unit": {
+        "type": "string"
+      }
+    }
+  },
+  "workorder": {
+    "synthetic_demo": true,
+    "primary_key": [
+      "sample_id",
+      "batch"
+    ],
+    "duplicate_conflict_action": "retain_and_flag"
+  },
   "column_rename_map": {
     "sample_id": "sample_id",
     "batch": "batch",
     "sampled_at": "sampled_at",
     "conc": "conc",
     "unit": "unit"
-  }
+  },
+  "missing_tokens": [
+    "",
+    "--",
+    "---",
+    ".",
+    "missing",
+    "n/a",
+    "na",
+    "nan",
+    "none",
+    "null"
+  ],
+  "default_numeric_sentinels": [
+    -99999.0,
+    -9999.0,
+    -999.0,
+    9999.0,
+    99999.0
+  ],
+  "rule_inventory": [
+    "classify_missing_lod_sentinel_without_imputation",
+    "declared_unit_conversion_only",
+    "date_iso8601_with_invalid_date_flag",
+    "physical_bounds_and_3IQR_flag_retained",
+    "canonical_key_exact_or_explicit_conflict_dedup",
+    "field_level_missing_reconciliation"
+  ]
 }

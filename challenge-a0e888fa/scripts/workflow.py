@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import platform
 import sys
 from pathlib import Path
 from typing import Any, Dict, List
@@ -12,7 +13,7 @@ SCRIPTS_DIR = Path(__file__).resolve().parent
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
-from clean_core import clean_dataset, load_table  # noqa: E402
+from clean_core import DEFAULT_SENTINELS, MISSING_TOKENS, clean_dataset, load_table  # noqa: E402
 from common_case import (  # noqa: E402
     discover_files,
     init_result,
@@ -50,16 +51,19 @@ def _render_report_md(case_id: Any, summary: Dict[str, Any], table_meta: Dict[st
         "",
         f"- Source file: `{table_meta.get('source_file')}` (encoding: `{table_meta.get('encoding')}`, delimiter: `{table_meta.get('delimiter')}`)",
         f"- Rows in: **{summary['rows_in']}** | Duplicates removed: **{summary['duplicates_removed']}** | Rows out: **{summary['rows_out']}**",
-        f"- Consistency check (`rows_in - duplicates_removed == rows_out`): **{summary['consistency_check']['passed']}** (`{summary['consistency_check']['rows_in_minus_dedup_equals_rows_out']}`)",
+        f"- Consistency check: **{summary['consistency_check']['passed']}**; row arithmetic: **{summary['consistency_check']['row_arithmetic_passed']}** (`{summary['consistency_check']['rows_in_minus_dedup_equals_rows_out']}`); field-level missing reconciliation: **{summary['consistency_check']['field_level_missing_reconciliation_passed']}**",
         "",
         "## Field-Level Missing / Sentinel Classification (Not Imputed)",
         "",
-        "| Column | Breakdown | Post-clean Nulls |",
-        "|---|---|---:|",
+        "| Column | Pre-dedup classification | Removed with duplicates | Retained classification | Post-clean Nulls | Reconciled |",
+        "|---|---|---:|---|---:|---|",
     ]
     for col in summary["columns"]:
         bd = summary["missing_breakdown"].get(col, {})
-        lines.append(f"| {col} | {json.dumps(bd, ensure_ascii=False) if bd else 'none'} | {summary['post_clean_nulls'].get(col, 0)} |")
+        removed = summary["removed_missing_breakdown"].get(col, {})
+        retained = summary["post_clean_missing_breakdown"].get(col, {})
+        reconciled = summary["field_level_reconciliation"][col]["passed"]
+        lines.append(f"| {col} | {json.dumps(bd, ensure_ascii=False) if bd else 'none'} | {json.dumps(removed, ensure_ascii=False) if removed else '0'} | {json.dumps(retained, ensure_ascii=False) if retained else 'none'} | {summary['post_clean_nulls'].get(col, 0)} | {reconciled} |")
     lines += [
         "",
         f"## Unit Conversions ({len(summary['unit_conversions'])})",
@@ -67,6 +71,10 @@ def _render_report_md(case_id: Any, summary: Dict[str, Any], table_meta: Dict[st
         f"## Outlier Flags ({len(summary['outlier_flags'])})",
         "",
         f"## Duplicate Groups ({len(summary['duplicate_groups'])})",
+        "",
+        f"## Unresolved QC Issues ({sum(summary['unresolved_issue_counts'].values())})",
+        "",
+        f"`{json.dumps(summary['unresolved_issue_counts'], ensure_ascii=False)}`. Unmapped units, invalid dates and retained key conflicts require review and preclude an unqualified success status.",
         "",
         "All changes are recorded in `cleaning_changelog.json`; missing/LOD/invalid values are preserved as null with QC flags rather than silently imputed.",
         "",
@@ -103,6 +111,9 @@ def run_clean(input_dir: Path, work_dir: Path, out_dir: Path, sources: List[str]
     result = init_result(case)
 
     all_files = discover_files(input_dir, case, (".csv", ".tsv", ".json", ".md", ".sqlite", ".db", ".sqlite3"), sources)
+    if sources:
+        auxiliary_json = [p for p in discover_files(input_dir, case, (".json",), None) if any(k in p.stem.lower() for k in ("dict", "schema", "glossary", "workorder", "rule", "config"))]
+        all_files = list(dict.fromkeys(all_files + auxiliary_json))
     aux_files = [p for p in all_files if p.suffix.lower() == ".json"]
     dictionary = case.get("data_dictionary") or _find_aux_json(aux_files, ("dict", "schema", "glossary"))
     workorder = case.get("workorder") or _find_aux_json(aux_files, ("workorder", "rule", "config"))
@@ -133,6 +144,8 @@ def run_clean(input_dir: Path, work_dir: Path, out_dir: Path, sources: List[str]
     report_md = out_dir / "data_quality_report.md"
     changelog_json = out_dir / "cleaning_changelog.json"
     rules_json = out_dir / "cleaning_rules.json"
+    replay_script = out_dir / "reproduce_cleaning.py"
+    manifest_path = out_dir / "cleaning_manifest.json"
 
     _write_csv(cleaned_csv, summary["columns"], summary["cleaned_rows"])
     report_payload = {k: v for k, v in summary.items() if k != "cleaned_rows"}
@@ -140,7 +153,46 @@ def run_clean(input_dir: Path, work_dir: Path, out_dir: Path, sources: List[str]
     write_json(report_json, report_payload)
     write_text(report_md, _render_report_md(result["case_id"], summary, meta))
     write_json(changelog_json, {"case_id": result["case_id"], "changes": summary["change_records"]})
-    write_json(rules_json, {"dictionary_used": bool(dictionary), "workorder_used": bool(workorder), "column_rename_map": summary["column_rename_map"]})
+    write_json(rules_json, {
+        "schema_version": "scientific-cleaning-rules-1.1", "dictionary_used": bool(dictionary), "workorder_used": bool(workorder),
+        "dictionary": dictionary, "workorder": workorder, "column_rename_map": summary["column_rename_map"],
+        "missing_tokens": sorted(MISSING_TOKENS), "default_numeric_sentinels": sorted(DEFAULT_SENTINELS),
+        "rule_inventory": ["classify_missing_lod_sentinel_without_imputation", "declared_unit_conversion_only", "date_iso8601_with_invalid_date_flag", "physical_bounds_and_3IQR_flag_retained", "canonical_key_exact_or_explicit_conflict_dedup", "field_level_missing_reconciliation"],
+    })
+    try:
+        source_argument = str(target.relative_to(input_dir))
+    except ValueError:
+        source_argument = target.name
+    replay_text = '''"""Re-run the recorded deterministic cleaning against the original input."""
+import argparse
+import json
+import os
+from pathlib import Path
+import runpy
+import sys
+
+SOURCE = json.loads(r''' + repr(json.dumps(source_argument, ensure_ascii=False)) + ''')
+parser = argparse.ArgumentParser()
+parser.add_argument("--input", default="/input")
+parser.add_argument("--work", default="/app/work")
+parser.add_argument("--out", default="/app/output")
+args = parser.parse_args()
+roots = [Path(os.environ["SKILL_ROOT"]) if os.environ.get("SKILL_ROOT") else None, Path("/skills/weekly-skill"), Path(__file__).resolve().parents[2]]
+entry = next((root / "scripts" / "workflow.py" for root in roots if root is not None and (root / "scripts" / "workflow.py").is_file()), None)
+if entry is None:
+    raise SystemExit("Set SKILL_ROOT to the installed weekly-skill directory.")
+sys.argv = [str(entry), "clean", "--input", args.input, "--work", args.work, "--out", args.out, "--source", SOURCE]
+runpy.run_path(str(entry), run_name="__main__")
+'''
+    write_text(replay_script, replay_text)
+    manifest = {
+        "schema_version": "scientific-cleaning-manifest-1.0", "case_id": result["case_id"],
+        "source": source_argument, "source_sha256": sha256_file(target), "source_encoding": meta.get("encoding"),
+        "dictionary_used": bool(dictionary), "workorder_used": bool(workorder), "python_version": platform.python_version(),
+        "cleaned_data_sha256": sha256_file(cleaned_csv), "quality_report_sha256": sha256_file(report_json),
+        "replay_arguments": ["--source", source_argument],
+    }
+    write_json(manifest_path, manifest)
 
     artifacts = {
         "cleaned_data.csv": cleaned_csv,
@@ -148,12 +200,23 @@ def run_clean(input_dir: Path, work_dir: Path, out_dir: Path, sources: List[str]
         "data_quality_report.md": report_md,
         "cleaning_changelog.json": changelog_json,
         "cleaning_rules.json": rules_json,
+        "reproduce_cleaning.py": replay_script,
+        "cleaning_manifest.json": manifest_path,
     }
     mirror_contract_outputs(result, case, out_dir, artifacts)
 
-    result["status"] = "success" if summary["consistency_check"]["passed"] else "partial"
+    unresolved = summary["unresolved_issue_counts"]
+    semantic_gap = not bool(dictionary)
+    decode_problem = int(meta.get("decode_replacements") or 0) > 0
+    result["status"] = "partial" if (unresolved or semantic_gap or decode_problem or not summary["consistency_check"]["passed"]) else "success"
     result["sources"] = [{"path": str(p), "sha256": sha256_file(p)} for p in all_files]
     result["artifacts"] = {k: str(v.name) for k, v in artifacts.items()}
+    if semantic_gap:
+        result["uncertainty"].append("No data dictionary was resolved; automatic field semantics require review, so the result is partial.")
+    if decode_problem:
+        result["uncertainty"].append(f"Text decoding required {meta.get('decode_replacements')} replacement characters; verify the original encoding before downstream use.")
+    if unresolved:
+        result["uncertainty"].append(f"Unresolved QC issues require review: {json.dumps(unresolved, ensure_ascii=False)}")
     if summary["outlier_flags"]:
         result["uncertainty"].append(f"{len(summary['outlier_flags'])} outlier values flagged and retained for domain review.")
     if summary["duplicate_groups"]:
@@ -187,6 +250,34 @@ def run_validate(input_dir: Path, out_dir: Path) -> int:
         rep = read_json(report_path)
         if not rep.get("consistency_check", {}).get("passed"):
             errors.append("consistency check failed")
+        for col, reconciliation in rep.get("field_level_reconciliation", {}).items():
+            if not reconciliation.get("passed"):
+                errors.append(f"missing-value reconciliation failed for {col}")
+        cleaned_path = out_dir / "cleaned_data.csv"
+        if not cleaned_path.is_file():
+            errors.append("cleaned_data.csv missing")
+        else:
+            with cleaned_path.open("r", encoding="utf-8", newline="") as fh:
+                cleaned_rows = list(csv.DictReader(fh))
+            if len(cleaned_rows) != rep.get("rows_out"):
+                errors.append("cleaned CSV row count differs from quality report")
+            for col in rep.get("columns", []):
+                observed = sum(1 for row in cleaned_rows if row.get(col, "") == "")
+                if observed != rep.get("post_clean_nulls", {}).get(col):
+                    errors.append(f"post-clean null count differs from CSV for {col}")
+        manifest_path = out_dir / "cleaning_manifest.json"
+        if not manifest_path.is_file():
+            errors.append("cleaning_manifest.json missing")
+        else:
+            manifest = read_json(manifest_path)
+            if cleaned_path.is_file() and manifest.get("cleaned_data_sha256") != sha256_file(cleaned_path):
+                errors.append("cleaned CSV hash differs from manifest")
+            source_path = input_dir / str(manifest.get("source", ""))
+            if source_path.is_file() and manifest.get("source_sha256") != sha256_file(source_path):
+                errors.append("source hash differs from manifest")
+        replay_path = out_dir / "reproduce_cleaning.py"
+        if not replay_path.is_file() or "runpy.run_path" not in replay_path.read_text(encoding="utf-8"):
+            errors.append("executable cleaning replay missing")
     validation = {"valid": not errors, "errors": errors, "case_id": result.get("case_id")}
     write_json(out_dir / "validation.json", validation)
     print(json.dumps(validation, ensure_ascii=False))

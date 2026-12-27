@@ -7,5 +7,6 @@
   "outlier_flags": 1,
   "consistency_passed": true,
   "determinism_passed": true,
-  "negative_controls_passed": true
+  "negative_controls_passed": true,
+  "edge_case_checks_passed": true
 }

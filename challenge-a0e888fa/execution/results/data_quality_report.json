@@ -13,6 +13,7 @@
     "conc": "conc",
     "unit": "unit"
   },
+  "unresolved_issue_counts": {},
   "rows_in": 7,
   "rows_out": 6,
   "duplicates_removed": 1,
@@ -29,6 +30,51 @@
     "sampled_at": 0,
     "conc": 3,
     "unit": 0
+  },
+  "post_clean_missing_breakdown": {
+    "conc": {
+      "below_lod": 1,
+      "invalid_sentinel": 1,
+      "missing_entry": 1
+    }
+  },
+  "removed_missing_breakdown": {},
+  "field_level_reconciliation": {
+    "sample_id": {
+      "pre_dedup_classified_nulls": 0,
+      "removed_with_duplicate_rows": 0,
+      "retained_classified_nulls": 0,
+      "observed_post_clean_nulls": 0,
+      "passed": true
+    },
+    "batch": {
+      "pre_dedup_classified_nulls": 0,
+      "removed_with_duplicate_rows": 0,
+      "retained_classified_nulls": 0,
+      "observed_post_clean_nulls": 0,
+      "passed": true
+    },
+    "sampled_at": {
+      "pre_dedup_classified_nulls": 0,
+      "removed_with_duplicate_rows": 0,
+      "retained_classified_nulls": 0,
+      "observed_post_clean_nulls": 0,
+      "passed": true
+    },
+    "conc": {
+      "pre_dedup_classified_nulls": 3,
+      "removed_with_duplicate_rows": 0,
+      "retained_classified_nulls": 3,
+      "observed_post_clean_nulls": 3,
+      "passed": true
+    },
+    "unit": {
+      "pre_dedup_classified_nulls": 0,
+      "removed_with_duplicate_rows": 0,
+      "retained_classified_nulls": 0,
+      "observed_post_clean_nulls": 0,
+      "passed": true
+    }
   },
   "pre_dedup_classified_nulls": {
     "sample_id": 0,
@@ -135,6 +181,8 @@
   ],
   "consistency_check": {
     "passed": true,
+    "row_arithmetic_passed": true,
+    "field_level_missing_reconciliation_passed": true,
     "rows_in_minus_dedup_equals_rows_out": "7 - 1 == 6"
   },
   "table_metadata": {

@@ -42,8 +42,9 @@ python /skills/weekly-skill/scripts/workflow.py clean --input /input --work /app
 
 This generates under `/app/output`:
 - `cleaned_data.csv` — cleaned table with `_source_row` provenance and `_qc_flags`
-- `data_quality_report.json` & `data_quality_report.md` — field-level missing/sentinel/unit/outlier/duplicate counts verified against `cleaned_data.csv`
-- `cleaning_changelog.json` & `cleaning_rules.json` — cell-level audit trail and applied rules
+- `data_quality_report.json` & `data_quality_report.md` — field-level missing/sentinel/unit/outlier/duplicate counts. Reconcile every field as `pre-dedup classified nulls - nulls removed with duplicate rows = retained classified nulls = actual post-clean CSV nulls`, in addition to row arithmetic.
+- `cleaning_changelog.json` & `cleaning_rules.json` — cell-level before/after audit plus the actual dictionary, workorder, sentinel set and rule inventory, not just booleans saying that rules were used.
+- `cleaning_manifest.json` & `reproduce_cleaning.py` — input/output hashes, runtime version, resolved source and an executable replay. `--source` selects the data file without excluding auxiliary dictionary/workorder JSON.
 - `result.json` — updated with `case_id`, all `output_contract` fields, `sources`, `uncertainty`, and `change_log`
 
 ### Step 3 — Inspect, Refine Custom Contract Fields, and Validate
@@ -51,11 +52,16 @@ This generates under `/app/output`:
 Read `/app/output/data_quality_report.md` and `/app/output/result.json`. If `/input/task.md` or `output_contract` specifies domain-specific interpretations or custom fields, inspect `cleaning_summary.json` in `/app/work` and update `/app/output/result.json` honestly. Then validate:
 
 ```bash
-python /skills/weekly-skill/scripts/workflow.py validate --input /input --out /app/output
+python /skills/weekly-skill/scripts/workflow.py validate --input /input --work /app/work --out /app/output
+python /app/output/reproduce_cleaning.py --input /input --work /app/work/replay --out /app/work/replayed
 ```
+
+Validation independently reads the cleaned CSV, checks row/null counts, field reconciliation and manifest hashes, and requires an executable replay. Compare the replayed cleaned-data hash with the manifest before downstream analysis. Save a partial result by 120 seconds, the cleaned table/rules by 300 seconds, replay and quality checks by 600 seconds, and final validation by 840 seconds.
 
 ## 3. Failure & Edge-Case Handling
 
 - Empty or unreadable table -> writes `status: "partial"` with explanation in `uncertainty`.
 - Repeated measurements of one sample are retained unless the workorder declares a complete unique key. Exact duplicates may be removed; conflicting duplicate keys are retained and flagged by default. A conflicting row is dropped only when `duplicate_conflict_action` explicitly authorizes it.
-- Unmapped unit pairs -> preserves original value, marks `unmapped_unit` flag, never guesses conversion factors.
+- Unmapped unit pairs -> preserve the original value, mark `unmapped_unit`, never guess conversion factors, and keep `status: "partial"`. Invalid dates likewise remain unchanged and flagged rather than being replaced by a guessed date.
+- A missing data dictionary, decode replacements or retained conflicting primary keys also preclude unqualified success. Statistical/physical outliers are flagged and retained for domain review; flagging alone is not evidence that a value is erroneous.
+- Numeric zero is a valid key/value. Incomplete keys cannot establish duplicate identity. Do not treat `0` as an absent key through truth-value coercion.
