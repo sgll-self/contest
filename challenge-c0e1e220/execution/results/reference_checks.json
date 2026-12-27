@@ -1,0 +1,19 @@
+{
+  "passed": true,
+  "checks": {
+    "exact_u_matches_scipy": true,
+    "tied_u_matches_scipy": true,
+    "u_direction_consistent": true,
+    "welch_f_matches_scipy": true,
+    "standard_library_special_function_fallback": true,
+    "all_eight_numeric_variables_retained": true,
+    "all_correlation_families_adjusted": true,
+    "explicit_continuous_target_limits_association_family": true,
+    "outcome_family_holm_and_bh": true,
+    "underpowered_group_not_hidden": true,
+    "missing_dataset_fails_honestly": true,
+    "zero_variance_levene_undefined": true,
+    "executable_replay_matches": true
+  },
+  "reference": "SciPy 1.18.1 numerical results fixed as regression gold standards"
+}

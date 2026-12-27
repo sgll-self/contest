@@ -24,6 +24,7 @@
   "artifacts": {
     "stats_results.json": "stats_results.json",
     "statistical_report.md": "statistical_report.md",
-    "reproduce_analysis.py": "reproduce_analysis.py"
+    "reproduce_analysis.py": "reproduce_analysis.py",
+    "analysis_manifest.json": "analysis_manifest.json"
   }
 }

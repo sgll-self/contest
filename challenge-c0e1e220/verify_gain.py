@@ -12,6 +12,7 @@ def main() -> int:
     st = json.loads((results / "stats_results.json").read_text(encoding="utf-8"))["analysis"]
     metrics = json.loads((results / "metrics.json").read_text(encoding="utf-8"))
     neg = json.loads((results / "negative_controls.json").read_text(encoding="utf-8"))
+    references = json.loads((results / "reference_checks.json").read_text(encoding="utf-8"))
     report_txt = (results / "statistical_report.md").read_text(encoding="utf-8")
     cmp = st["group_comparisons"]["yield_mg"]
     checks = {
@@ -21,6 +22,9 @@ def main() -> int:
         "report_parity": str(st["overall_descriptives"]["yield_mg"]["mean"]) in report_txt,
         "negative_controls_ok": neg["passed"] is True,
         "determinism_ok": metrics["determinism_passed"] is True,
+        "numerical_reference_checks": references["passed"] is True,
+        "no_silent_column_truncation": references["checks"]["all_eight_numeric_variables_retained"] is True,
+        "multiplicity_families_verified": references["checks"]["all_correlation_families_adjusted"] and references["checks"]["outcome_family_holm_and_bh"],
     }
     passed = all(checks.values())
     print(json.dumps({"passed": passed, "checks": checks}, ensure_ascii=False))

@@ -12,14 +12,18 @@
 ## 2. Assumption Checks, Inferential Tests, and Effect Sizes
 
 ### Outcome: `yield_mg`
-- Selected method: `kruskal_wallis` | p-value: **0.000811**
+- Selected method: `kruskal_wallis` | statistic: **14.235294** | df: **2** | raw p-value: **0.000810671972273**
+- Across-outcome multiplicity (1 outcomes): Holm p=0.000810671972273; BH-FDR p=0.000810671972273.
+- Assumptions: normality p-values `{"Control": 0.651298106762, "Catalyst_A": 0.0014289486233, "Catalyst_B": 0.775052640232}`; median-centered Levene p=0.32499978658. These diagnostics do not prove an assumption is true.
+- Estimand and interpretation: Kruskal-Wallis compares rank distributions; a significant result does not by itself establish a median shift unless distribution shapes are comparable.
+- At alpha=0.05 the primary test rejects the null hypothesis; non-rejection is not proof of equivalence or absence of an effect.
 - Effect sizes: `{"eta_squared": 0.6604, "epsilon_squared": 0.8739}`
 
 | Pair | Mean Diff | Hedges g | Cliff delta | p_raw | p_holm | p_fdr_bh |
 |---|---:|---:|---:|---:|---:|---:|
-| Control vs Catalyst_A | -22.02 | -2.3163 | -1.0 | 0.00617 | 0.01234 | 0.00617 |
-| Control vs Catalyst_B | -8.516667 | -6.5313 | -1.0 | 0.003948 | 0.011844 | 0.00617 |
-| Catalyst_A vs Catalyst_B | 13.503333 | 1.4262 | 1.0 | 0.00617 | 0.01234 | 0.00617 |
+| Control vs Catalyst_A | -22.02 | -2.3163 | -1.0 | 0.004329004329 | 0.008658008658 | 0.004329004329 |
+| Control vs Catalyst_B | -8.516667 | -6.5313 | -1.0 | 0.0021645021645 | 0.0064935064935 | 0.004329004329 |
+| Catalyst_A vs Catalyst_B | 13.503333 | 1.4262 | 1.0 | 0.004329004329 | 0.008658008658 | 0.004329004329 |
 
 ## 4. Interpretation Limits
 

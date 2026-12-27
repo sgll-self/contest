@@ -1,0 +1,19 @@
+{
+  "case_id": "synthetic-stats-demo-001",
+  "source": "experiment_groups.csv",
+  "source_sha256": "f0bb444dce30b03a909475a2e018cab4be8f354c5b7d70430d9c4e4a7643bdef",
+  "rows": 18,
+  "resolved_group_column": "treatment",
+  "requested_value_column": "yield_mg",
+  "replay_arguments": [
+    "--source",
+    "experiment_groups.csv",
+    "--group-col",
+    "treatment",
+    "--value-col",
+    "yield_mg"
+  ],
+  "python_version": "3.12.14",
+  "scipy_version": "1.18.1",
+  "stats_results_sha256": "95696ae41c800d9a7c909c757eebbc9a94c826d7690f027624f8538f08a2f2bb"
+}

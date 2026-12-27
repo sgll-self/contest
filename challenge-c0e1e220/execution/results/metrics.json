@@ -5,7 +5,8 @@
   "yield_n_valid": 17,
   "yield_mean": 52.882353,
   "selected_test": "kruskal_wallis",
-  "p_value": 0.000811,
+  "p_value": 0.000810671972273,
   "determinism_passed": true,
-  "negative_controls_passed": true
+  "negative_controls_passed": true,
+  "reference_checks_passed": true
 }

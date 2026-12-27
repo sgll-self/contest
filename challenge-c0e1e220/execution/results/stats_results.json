@@ -49,6 +49,7 @@
           "Catalyst_A",
           "Catalyst_B"
         ],
+        "excluded_groups": {},
         "descriptives": {
           "Control": {
             "n": 6,
@@ -111,33 +112,36 @@
         "assumptions": {
           "normality": {
             "Control": {
-              "test": "jarque_bera_fallback",
-              "statistic": 0.54445,
-              "p_value": 0.761682,
-              "normal_assumed": false
+              "test": "shapiro_wilk",
+              "statistic": 0.93902,
+              "p_value": 0.651298106762,
+              "normal_assumed": true
             },
             "Catalyst_A": {
-              "test": "jarque_bera_fallback",
-              "statistic": 1.829,
-              "p_value": 0.400717,
+              "test": "shapiro_wilk",
+              "statistic": 0.62773,
+              "p_value": 0.0014289486233,
               "normal_assumed": false
             },
             "Catalyst_B": {
-              "test": "jarque_bera_fallback",
-              "statistic": 0.42994,
-              "p_value": 0.806567,
-              "normal_assumed": false
+              "test": "shapiro_wilk",
+              "statistic": 0.95432,
+              "p_value": 0.775052640232,
+              "normal_assumed": true
             }
           },
           "homogeneity": {
             "test": "levene_median",
             "statistic": 1.21919,
-            "p_value": 0.325,
+            "p_value": 0.32499978658,
             "equal_var": true
           }
         },
         "selected_test": "kruskal_wallis",
-        "p_value": 0.000811,
+        "statistic": 14.235294,
+        "df": 2,
+        "p_value": 0.000810671972273,
+        "interpretation": "Kruskal-Wallis compares rank distributions; a significant result does not by itself establish a median shift unless distribution shapes are comparable.",
         "effect_sizes": {
           "eta_squared": 0.6604,
           "epsilon_squared": 0.8739
@@ -147,12 +151,15 @@
             "F": 13.614,
             "df1": 2,
             "df2": 14,
-            "p": 0.000521
+            "p": 0.000520663945488
+          },
+          "welch_anova": {
+            "status": "not_run"
           },
           "kruskal_wallis": {
             "H": 14.2353,
             "df": 2,
-            "p": 0.000811
+            "p": 0.000810671972273
           }
         },
         "pairwise_posthoc": [
@@ -161,29 +168,35 @@
             "mean_diff": -22.02,
             "hedges_g": -2.3163,
             "cliffs_delta": -1.0,
-            "p_raw": 0.00617,
-            "p_holm": 0.01234,
-            "p_fdr_bh": 0.00617
+            "p_raw": 0.004329004329,
+            "p_holm": 0.008658008658,
+            "p_fdr_bh": 0.004329004329,
+            "multiplicity_family_size": 3
           },
           {
             "pair": "Control vs Catalyst_B",
             "mean_diff": -8.516667,
             "hedges_g": -6.5313,
             "cliffs_delta": -1.0,
-            "p_raw": 0.003948,
-            "p_holm": 0.011844,
-            "p_fdr_bh": 0.00617
+            "p_raw": 0.0021645021645,
+            "p_holm": 0.0064935064935,
+            "p_fdr_bh": 0.004329004329,
+            "multiplicity_family_size": 3
           },
           {
             "pair": "Catalyst_A vs Catalyst_B",
             "mean_diff": 13.503333,
             "hedges_g": 1.4262,
             "cliffs_delta": 1.0,
-            "p_raw": 0.00617,
-            "p_holm": 0.01234,
-            "p_fdr_bh": 0.00617
+            "p_raw": 0.004329004329,
+            "p_holm": 0.008658008658,
+            "p_fdr_bh": 0.004329004329,
+            "multiplicity_family_size": 3
           }
-        ]
+        ],
+        "across_outcomes_p_holm": 0.000810671972273,
+        "across_outcomes_p_fdr_bh": 0.000810671972273,
+        "across_outcomes_multiplicity_family_size": 1
       }
     },
     "correlations": []

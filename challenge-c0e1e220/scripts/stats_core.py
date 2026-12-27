@@ -12,6 +12,7 @@ import math
 import re
 import sqlite3
 from collections import Counter, defaultdict
+from itertools import combinations
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
@@ -114,6 +115,13 @@ def normal_cdf(z: float) -> float:
     return 0.5 * math.erfc(-z / math.sqrt(2.0))
 
 
+def round_p(value: float | None) -> float | None:
+    """Retain small probabilities instead of rounding them to a literal zero."""
+    if value is None:
+        return None
+    return float(f"{max(0.0, min(1.0, float(value))):.12g}")
+
+
 def t_p_two_sided(t_stat: float, df: float) -> float:
     if df <= 0 or math.isnan(t_stat):
         return 1.0
@@ -180,6 +188,74 @@ def _tie_correction(vals: Sequence[float]) -> float:
     return max(1e-12, 1.0 - t_sum / denom) if denom else 1.0
 
 
+def adjust_p_values(records: List[Dict[str, Any]], p_key: str, prefix: str = "") -> None:
+    """Add monotone Holm and BH adjusted p-values in place, ignoring missing p-values."""
+    valid = [(idx, float(record[p_key])) for idx, record in enumerate(records) if record.get(p_key) is not None and math.isfinite(float(record[p_key]))]
+    if not valid:
+        return
+    m = len(valid)
+    order = sorted(valid, key=lambda item: (item[1], item[0]))
+    running_holm = 0.0
+    for rank, (idx, p_value) in enumerate(order):
+        running_holm = max(running_holm, min(1.0, p_value * (m - rank)))
+        records[idx][prefix + "p_holm"] = round_p(running_holm)
+    running_bh = 1.0
+    for reverse_rank in range(m - 1, -1, -1):
+        idx, p_value = order[reverse_rank]
+        running_bh = min(running_bh, min(1.0, p_value * m / (reverse_rank + 1)))
+        records[idx][prefix + "p_fdr_bh"] = round_p(running_bh)
+    for idx, _ in valid:
+        records[idx][prefix + "multiplicity_family_size"] = m
+
+
+def mann_whitney_exact_p(u1: float, n1: int, n2: int) -> float | None:
+    """Exact two-sided U p-value for untied samples with at most 16 observations."""
+    n = n1 + n2
+    if n > 16 or n1 < 1 or n2 < 1 or abs(u1 - round(u1)) > 1e-9:
+        return None
+    observed = min(u1, n1 * n2 - u1)
+    counts: Counter[int] = Counter()
+    for selected in combinations(range(1, n + 1), n1):
+        u = sum(selected) - n1 * (n1 + 1) // 2
+        counts[u] += 1
+    total = math.comb(n, n1)
+    tail = sum(count for u, count in counts.items() if u <= observed + 1e-9)
+    return min(1.0, 2.0 * tail / total)
+
+
+def hodges_lehmann_shift(g1: Sequence[float], g2: Sequence[float]) -> Dict[str, Any]:
+    """Median of all pairwise x-y differences, with deterministic percentile-bootstrap CI.
+
+    The interval is an uncertainty estimate for the HL shift, not a probability
+    statement about individual observations. A fixed seed makes it reproducible.
+    """
+    differences = sorted(a - b for a in g1 for b in g2)
+    if not differences:
+        return {"estimate": None, "ci95": None, "method": "undefined"}
+    estimate = descriptive(differences)["median"]
+    # Exact small-sample inversion is unnecessary for a location summary; a
+    # deterministic nonparametric bootstrap also remains defined with ties.
+    import random
+    seed_material = f"{len(g1)}:{len(g2)}:{sum(g1):.12g}:{sum(g2):.12g}".encode("ascii")
+    seed = int.from_bytes(__import__("hashlib").sha256(seed_material).digest()[:8], "big")
+    rng = random.Random(seed)
+    replicates = 1000 if len(differences) <= 10000 else 400
+    boot: List[float] = []
+    n1, n2 = len(g1), len(g2)
+    for _ in range(replicates):
+        b1 = [g1[rng.randrange(n1)] for _ in range(n1)]
+        b2 = [g2[rng.randrange(n2)] for _ in range(n2)]
+        pair_diffs = sorted(a - b for a in b1 for b in b2)
+        m = len(pair_diffs)
+        boot.append(pair_diffs[m // 2] if m % 2 else 0.5 * (pair_diffs[m // 2 - 1] + pair_diffs[m // 2]))
+    boot.sort()
+    return {
+        "estimate": estimate,
+        "ci95": [round(quantile_type7(boot, 0.025), 6), round(quantile_type7(boot, 0.975), 6)],
+        "method": f"Hodges-Lehmann median pairwise difference; deterministic percentile bootstrap, {replicates} resamples, seed={seed}",
+    }
+
+
 def quantile_type7(sorted_vals: Sequence[float], probability: float) -> float:
     """Linear-interpolated sample quantile (Hyndman–Fan type 7)."""
     if not sorted_vals:
@@ -237,20 +313,24 @@ def normality_check(vals: Sequence[float]) -> Dict[str, Any]:
         return {"test": "zero_variance", "p_value": 0.0, "normal_assumed": False, "note": "constant values"}
     if _scipy_stats is not None and n <= 5000:
         stat, p = _scipy_stats.shapiro(vals)
-        return {"test": "shapiro_wilk", "statistic": round(float(stat), 5), "p_value": round(float(p), 6), "normal_assumed": bool(p >= 0.05)}
+        return {"test": "shapiro_wilk", "statistic": round(float(stat), 5), "p_value": round_p(float(p)), "normal_assumed": bool(p >= 0.05)}
     d = descriptive(vals)
     jb = (n / 6.0) * (d["skewness"] ** 2 + 0.25 * (d["excess_kurtosis"] ** 2))
     p = chi2_p_value(jb, 2.0)
-    return {"test": "jarque_bera_fallback", "statistic": round(jb, 5), "p_value": round(p, 6), "normal_assumed": bool(p >= 0.05 and n >= 8)}
+    return {"test": "jarque_bera_fallback", "statistic": round(jb, 5), "p_value": round_p(p), "normal_assumed": bool(p >= 0.05 and n >= 8)}
 
 
 def levene_median(groups: List[List[float]]) -> Dict[str, Any]:
     valid = [g for g in groups if len(g) >= 2]
     if len(valid) < 2:
         return {"test": "levene_median", "p_value": None, "equal_var": False}
+    if all(len(set(g)) == 1 for g in valid):
+        return {"test": "levene_median", "statistic": None, "p_value": None, "equal_var": False, "status": "undefined_zero_variance"}
     if _scipy_stats is not None:
         stat, p = _scipy_stats.levene(*valid, center="median")
-        return {"test": "levene_median", "statistic": round(float(stat), 5), "p_value": round(float(p), 6), "equal_var": bool(p >= 0.05)}
+        if not (math.isfinite(float(stat)) and math.isfinite(float(p))):
+            return {"test": "levene_median", "statistic": None, "p_value": None, "equal_var": False, "status": "undefined_zero_variance"}
+        return {"test": "levene_median", "statistic": round(float(stat), 5), "p_value": round_p(float(p)), "equal_var": bool(p >= 0.05)}
     z_groups = []
     for g in valid:
         sg = sorted(g)
@@ -265,10 +345,10 @@ def levene_median(groups: List[List[float]]) -> Dict[str, Any]:
         return {"test": "levene_median", "statistic": 0.0, "p_value": 1.0, "equal_var": True}
     f_stat = (ss_b / (k - 1)) / (ss_w / (n_tot - k))
     p = f_p_value(f_stat, k - 1, n_tot - k)
-    return {"test": "levene_median", "statistic": round(f_stat, 5), "p_value": round(p, 6), "equal_var": bool(p >= 0.05)}
+    return {"test": "levene_median", "statistic": round(f_stat, 5), "p_value": round_p(p), "equal_var": bool(p >= 0.05)}
 
 
-def two_group_compare(g1: List[float], g2: List[float], name1: str, name2: str) -> Dict[str, Any]:
+def two_group_compare(g1: List[float], g2: List[float], name1: str, name2: str, include_hl: bool = True) -> Dict[str, Any]:
     d1, d2 = descriptive(g1), descriptive(g2)
     if len(g1) < 2 or len(g2) < 2:
         return {"groups": [name1, name2], "status": "insufficient_sample_size", "descriptives": {name1: d1, name2: d2}}
@@ -282,6 +362,9 @@ def two_group_compare(g1: List[float], g2: List[float], name1: str, name2: str) 
     cohen_d = (diff / s_pool) if s_pool > 0 else 0.0
     j_corr = 1.0 - (3.0 / max(1.0, 4.0 * (n1 + n2) - 9.0))
     hedges_g = cohen_d * j_corr
+    hedges_var = (n1 + n2) / (n1 * n2) + hedges_g ** 2 / max(1e-12, 2.0 * (n1 + n2 - 2))
+    hedges_se = math.sqrt(max(0.0, hedges_var))
+    hedges_ci = [round(hedges_g - 1.96 * hedges_se, 4), round(hedges_g + 1.96 * hedges_se, 4)]
 
     # Welch t-test
     se_w = math.sqrt(v1 / n1 + v2 / n2)
@@ -306,41 +389,77 @@ def two_group_compare(g1: List[float], g2: List[float], name1: str, name2: str) 
     mu_u = n1 * n2 / 2.0
     tie_c = _tie_correction(combined)
     sig_u = math.sqrt(n1 * n2 * (n1 + n2 + 1) / 12.0 * tie_c)
-    z_u = (u - mu_u) / sig_u if sig_u > 0 else 0.0
-    p_mwu = 2.0 * (1.0 - normal_cdf(abs(z_u)))
+    centered_u = u1 - mu_u
+    continuity = math.copysign(min(0.5, abs(centered_u)), centered_u) if centered_u else 0.0
+    z_u = (centered_u - continuity) / sig_u if sig_u > 0 else 0.0
+    exact_p = mann_whitney_exact_p(u1, n1, n2) if len(set(combined)) == len(combined) else None
+    p_mwu = exact_p if exact_p is not None else 2.0 * (1.0 - normal_cdf(abs(z_u)))
+    mw_method = "exact two-sided, no ties" if exact_p is not None else "two-sided normal approximation with tie and 0.5 continuity correction"
     cliffs_delta = (2.0 * u1 / (n1 * n2)) - 1.0
 
     use_param = bool(norm1["normal_assumed"] and norm2["normal_assumed"] and min(n1, n2) >= 5)
     primary = "welch_t_test" if use_param else "mann_whitney_u"
     p_primary = p_welch if use_param else p_mwu
-    return {
+    result = {
         "groups": [name1, name2],
         "descriptives": {name1: d1, name2: d2},
         "assumptions": {"normality": {name1: norm1, name2: norm2}, "homogeneity": lev},
         "selected_test": primary,
-        "p_value": round(p_primary, 6),
+        "statistic": round(t_w if use_param else u1, 6),
+        "df": round(df_w, 6) if use_param else None,
+        "p_value": round_p(p_primary),
         "mean_diff": round(diff, 6),
         "ci95_mean_diff": ci_diff,
         "ci95_mean_diff_method": "Welch t confidence interval for the mean difference; retained as a sensitivity estimate when the rank-based test is primary",
         "effect_sizes": {
             "cohens_d": round(cohen_d, 4),
             "hedges_g": round(hedges_g, 4),
+            "hedges_g_ci95": hedges_ci,
+            "hedges_g_ci95_method": "normal approximation to the sampling distribution of Hedges g",
             "cliffs_delta": round(cliffs_delta, 4),
         },
         "sensitivity": {
-            "welch_t": {"t": round(t_w, 4), "df": round(df_w, 2), "p": round(p_welch, 6)},
-            "mann_whitney_u": {"u": round(u, 2), "z": round(z_u, 4), "p": round(p_mwu, 6)},
+            "welch_t": {"t": round(t_w, 4), "df": round(df_w, 2), "p": round_p(p_welch)},
+            "mann_whitney_u": {"u": round(u1, 2), "u_min": round(u, 2), "u2": round(u2, 2), "z": round(z_u, 4), "p": round_p(p_mwu), "method": mw_method},
         },
+        "interpretation": (f"Welch test compares mean {name1} minus {name2}; the mean difference and its 95% CI are the primary estimates." if use_param else "Mann-Whitney tests stochastic ordering/rank distributions, not generally a median difference; use the Hodges-Lehmann shift and Cliff delta for direction and magnitude."),
     }
+    if not use_param and include_hl:
+        result["hodges_lehmann_shift"] = hodges_lehmann_shift(g1, g2)
+    return result
+
+
+def welch_anova(groups: List[List[float]]) -> Dict[str, Any]:
+    """Welch heteroscedastic one-way ANOVA for k independent groups."""
+    k = len(groups)
+    ns = [len(g) for g in groups]
+    means = [sum(g) / len(g) for g in groups]
+    variances = [sum((x - mean) ** 2 for x in g) / (n - 1) for g, mean, n in zip(groups, means, ns)]
+    if k < 3 or min(ns) < 2 or min(variances) <= 0:
+        return {"status": "not_applicable", "reason": "Welch ANOVA requires at least three groups, n>=2 and positive within-group variances."}
+    weights = [n / var for n, var in zip(ns, variances)]
+    weight_sum = sum(weights)
+    weighted_mean = sum(w * mean for w, mean in zip(weights, means)) / weight_sum
+    correction_terms = [(1.0 - w / weight_sum) ** 2 / (n - 1) for w, n in zip(weights, ns)]
+    term = sum(correction_terms)
+    if term <= 0:
+        return {"status": "not_applicable", "reason": "Zero Welch degrees-of-freedom correction."}
+    numerator = sum(w * (mean - weighted_mean) ** 2 for w, mean in zip(weights, means)) / (k - 1)
+    denominator = 1.0 + 2.0 * (k - 2) * term / (k * k - 1)
+    f_stat = numerator / denominator
+    df2 = (k * k - 1) / (3.0 * term)
+    return {"status": "ok", "F": round(f_stat, 6), "df1": k - 1, "df2": round(df2, 6), "p": round_p(f_p_value(f_stat, k - 1, df2))}
 
 
 def multi_group_compare(groups: Dict[str, List[float]]) -> Dict[str, Any]:
     names = [k for k, v in groups.items() if len(v) >= 2]
+    excluded_groups = {k: {"n": len(v), "reason": "fewer than two valid observations"} for k, v in groups.items() if len(v) < 2}
     if len(names) < 2:
-        return {"status": "insufficient_groups", "descriptives": {k: descriptive(v) for k, v in groups.items()}}
+        return {"status": "insufficient_groups", "excluded_groups": excluded_groups, "descriptives": {k: descriptive(v) for k, v in groups.items()}}
     if len(names) == 2:
         res = two_group_compare(groups[names[0]], groups[names[1]], names[0], names[1])
         res["analysis_type"] = "two_group"
+        res["excluded_groups"] = excluded_groups
         return res
 
     vals_list = [groups[k] for k in names]
@@ -373,15 +492,21 @@ def multi_group_compare(groups: Dict[str, List[float]]) -> Dict[str, Any]:
     p_kw = chi2_p_value(h_corr, k - 1)
     eps2 = (h_corr - k + 1) / max(1, n_tot - k)
 
-    use_param = all(v["normal_assumed"] for v in norm.values()) and bool(lev.get("equal_var"))
-    selected = "one_way_anova" if use_param else "kruskal_wallis"
-    p_main = p_anova if use_param else p_kw
+    normal_all = all(v["normal_assumed"] for v in norm.values())
+    use_param = normal_all
+    welch = welch_anova(vals_list) if normal_all and not bool(lev.get("equal_var")) else {"status": "not_run"}
+    if normal_all and bool(lev.get("equal_var")):
+        selected, p_main = "one_way_anova", p_anova
+    elif welch.get("status") == "ok":
+        selected, p_main = "welch_anova", welch["p"]
+    else:
+        selected, p_main = "kruskal_wallis", p_kw
 
     # Pairwise post-hoc + Holm-Bonferroni & BH FDR
     pairs = []
     for i in range(k):
         for j in range(i + 1, k):
-            cmp = two_group_compare(groups[names[i]], groups[names[j]], names[i], names[j])
+            cmp = two_group_compare(groups[names[i]], groups[names[j]], names[i], names[j], include_hl=False)
             p_raw = cmp["sensitivity"]["welch_t"]["p"] if use_param else cmp["sensitivity"]["mann_whitney_u"]["p"]
             pairs.append({
                 "pair": f"{names[i]} vs {names[j]}",
@@ -390,33 +515,33 @@ def multi_group_compare(groups: Dict[str, List[float]]) -> Dict[str, Any]:
                 "cliffs_delta": cmp["effect_sizes"]["cliffs_delta"],
                 "p_raw": p_raw,
             })
-    m = len(pairs)
-    order = sorted(range(m), key=lambda idx: pairs[idx]["p_raw"])
-    # Holm
-    prev_holm = 0.0
-    for rank_i, idx in enumerate(order):
-        adj = min(1.0, pairs[idx]["p_raw"] * (m - rank_i))
-        prev_holm = max(prev_holm, adj)
-        pairs[idx]["p_holm"] = round(prev_holm, 6)
-    # BH FDR
-    prev_fdr = 1.0
-    for rank_i in range(m - 1, -1, -1):
-        idx = order[rank_i]
-        adj = min(1.0, pairs[idx]["p_raw"] * m / (rank_i + 1))
-        prev_fdr = min(prev_fdr, adj)
-        pairs[idx]["p_fdr_bh"] = round(prev_fdr, 6)
+    adjust_p_values(pairs, "p_raw")
 
+    primary_statistic = f_stat if selected in {"one_way_anova", "welch_anova"} else h_corr
+    if selected == "welch_anova":
+        primary_statistic = welch["F"]
+    primary_df = [k - 1, n_tot - k] if selected == "one_way_anova" else ([k - 1, welch["df2"]] if selected == "welch_anova" else k - 1)
+    interpretation = {
+        "one_way_anova": "One-way ANOVA compares group means under the estimated normality and homogeneous-variance conditions; eta squared is the unadjusted explained proportion.",
+        "welch_anova": "Welch ANOVA compares group means without assuming equal variances. Pairwise Welch tests use Holm/BH correction; ordinary eta squared is retained only as a sensitivity description.",
+        "kruskal_wallis": "Kruskal-Wallis compares rank distributions; a significant result does not by itself establish a median shift unless distribution shapes are comparable.",
+    }[selected]
     return {
         "analysis_type": "multi_group",
         "groups": names,
+        "excluded_groups": excluded_groups,
         "descriptives": {name: descriptive(groups[name]) for name in names},
         "assumptions": {"normality": norm, "homogeneity": lev},
         "selected_test": selected,
-        "p_value": round(p_main, 6),
+        "statistic": round(primary_statistic, 6),
+        "df": primary_df,
+        "p_value": round_p(p_main),
+        "interpretation": interpretation,
         "effect_sizes": {"eta_squared": round(eta2, 4), "epsilon_squared": round(max(0.0, eps2), 4)},
         "sensitivity": {
-            "one_way_anova": {"F": round(f_stat, 4), "df1": k - 1, "df2": n_tot - k, "p": round(p_anova, 6)},
-            "kruskal_wallis": {"H": round(h_corr, 4), "df": k - 1, "p": round(p_kw, 6)},
+            "one_way_anova": {"F": round(f_stat, 4), "df1": k - 1, "df2": n_tot - k, "p": round_p(p_anova)},
+            "welch_anova": welch,
+            "kruskal_wallis": {"H": round(h_corr, 4), "df": k - 1, "p": round_p(p_kw)},
         },
         "pairwise_posthoc": pairs,
     }
@@ -451,16 +576,23 @@ def correlation_analysis(x: List[float], y: List[float], x_name: str, y_name: st
     p_rho = t_p_two_sided(t_rho, n - 2) if abs(rho) < 1.0 else 0.0
     slope = sxy / sxx
     intercept = my - slope * mx
+    residual_ss = max(0.0, syy - slope * sxy)
+    slope_se = math.sqrt((residual_ss / (n - 2)) / sxx)
+    slope_tc = t_crit_975(n - 2)
+    slope_ci = [round(slope - slope_tc * slope_se, 6), round(slope + slope_tc * slope_se, 6)]
     return {
         "variables": [x_name, y_name],
         "n": n,
         "pearson_r": round(r, 4),
         "pearson_ci95": ci_r,
-        "pearson_p": round(p_r, 6),
+        "pearson_p": round_p(p_r),
         "spearman_rho": round(rho, 4),
-        "spearman_p": round(p_rho, 6),
+        "spearman_p": round_p(p_rho),
         "ols_slope": round(slope, 6),
+        "ols_slope_ci95": slope_ci,
+        "ols_slope_se": round(slope_se, 6),
         "ols_intercept": round(intercept, 6),
+        "residual_df": n - 2,
         "r_squared": round(r * r, 4),
         "non_causal_note": "Association does not establish causation; check confounding and linearity.",
     }
@@ -544,7 +676,10 @@ def analyze_table(
             candidates.sort()
             gcol = candidates[0][1]
 
-    target_nums = [value_col] if (value_col and value_col in num_cols) else list(num_cols.keys())[:6]
+    if value_col and value_col in num_cols:
+        target_nums = [value_col] if gcol else [value_col] + [c for c in num_cols if c != value_col]
+    else:
+        target_nums = list(num_cols.keys())
     overall_desc = {c: descriptive([v for v in num_cols[c] if v is not None]) for c in target_nums}
 
     group_comparisons: Dict[str, Any] = {}
@@ -560,13 +695,26 @@ def analyze_table(
             if len(buckets) >= 2:
                 group_comparisons[nc] = multi_group_compare(dict(buckets))
 
+    outcome_records = [{"key": key, "p_value": value.get("p_value")} for key, value in group_comparisons.items()]
+    adjust_p_values(outcome_records, "p_value", "across_outcomes_")
+    for record in outcome_records:
+        for key in ("across_outcomes_p_holm", "across_outcomes_p_fdr_bh", "across_outcomes_multiplicity_family_size"):
+            if key in record:
+                group_comparisons[record["key"]][key] = record[key]
+
     correlations: List[Dict[str, Any]] = []
-    for i in range(len(target_nums)):
-        for j in range(i + 1, min(len(target_nums), i + 4)):
-            c1, c2 = target_nums[i], target_nums[j]
-            pairs = [(a, b) for a, b in zip(num_cols[c1], num_cols[c2]) if a is not None and b is not None]
-            if len(pairs) >= 3:
-                correlations.append(correlation_analysis([p[0] for p in pairs], [p[1] for p in pairs], c1, c2))
+    if value_col and value_col in num_cols and not gcol:
+        correlation_indices = [(0, j) for j in range(1, len(target_nums))]
+    else:
+        correlation_indices = [(i, j) for i in range(len(target_nums)) for j in range(i + 1, len(target_nums))]
+    for i, j in correlation_indices:
+        c1, c2 = target_nums[i], target_nums[j]
+        pairs = [(a, b) for a, b in zip(num_cols[c1], num_cols[c2]) if a is not None and b is not None]
+        if len(pairs) >= 3:
+            correlations.append(correlation_analysis([p[0] for p in pairs], [p[1] for p in pairs], c1, c2))
+
+    adjust_p_values(correlations, "pearson_p", "pearson_")
+    adjust_p_values(correlations, "spearman_p", "spearman_")
 
     return {
         "rows": len(rows),

@@ -2,20 +2,24 @@
 
 ## 好任务
 
-科研数据分析常把缺失值当 0 计算、在未做正态性与方差齐性检验时盲用参数 t/ANOVA、忽略多重比较校正、只报 p 值而不给效应量与 95% 置信区间，甚至把相关误写成因果。
+科研统计中常见的风险不是缺少 p 值，而是分析口径不可复核：缺失值被折算为 0，异方差多组数据直接套用普通 ANOVA，小样本秩检验仍依赖渐近近似，多重结局和多个相关只报告原始 p 值，以及把秩检验解释为普遍的中位数差异。本作品将数据清理口径、方法选择、效应量、区间、解释和可执行重放连接为同一工作流。
 
 ## 好作品
 
-本作品以 `/skills/weekly-skill/SKILL.md` 为入口，提供 `scripts/workflow.py` 与 `scripts/stats_core.py`：
-1. **数据口径与只读 SQLite 支持**：自动排除空白/`NA`/`-999`/`ND` 等缺失项（绝不折算为 0），支持 CSV/TSV/JSON/SQLite。
-2. **前提检验驱动选型**：先做 Shapiro/JB 正态性与中位数 Levene 方差齐性检验，自动在 Welch t / ANOVA 与 Mann-Whitney U / Kruskal-Wallis 之间选择主检验，并同步输出敏感性对照。
-3. **效应量、区间与多重校正**：提供 Hedges' g、Cohen's d、Cliff's delta、$\eta^2$、$\epsilon^2$、Pearson 相关的 Fisher 95% CI、Spearman 相关及其 p 值，以及 Holm-Bonferroni 与 BH-FDR 校正 p 值。四分位数统一采用线性插值的 type 7 口径；秩检验为主时，Welch 均值差区间明确标为敏感性估计。
-4. **纯标准库数学兜底与一致校验**：即使缺少 `scipy`，内建 `betainc`/`gammaincc` 也能计算 t/F/$\chi^2$ p 值，并校验报告中的描述统计均值与 `stats_results.json` 同源。
+入口为 `/skills/weekly-skill/SKILL.md`，支持 CSV、TSV、JSON 和只读 SQLite。分析按变量排除缺失/哨兵值，保留有效样本量与成对完整观测数，不将重复测量自动视为重复记录。自动组间推断限于独立样本；配对或重复测量设计要求先明确设计字段。
+
+两组分析提供 Welch 均值差及区间、Hedges g 及近似区间、Mann–Whitney 精确或带结/连续性校正的渐近检验、Cliff's delta，以及 Hodges–Lehmann 位移和固定种子 bootstrap 区间。三组及以上根据诊断选择普通 ANOVA、Welch ANOVA 或 Kruskal–Wallis，不把方差不齐的正态均值比较直接替换为秩检验。报告明确主检验统计量、自由度、原假设和估计目标，避免将非拒绝写成等效证明。
+
+多重校正分为三个可审计的检验族：每个结局内的事后两两比较、多个结局的主检验、全部连续变量两两相关。各组同时给出 Holm 与 BH-FDR 结果及族大小。连续变量不再截断为前六列；无分组而显式指定目标列时，相关分析限定为目标与其他变量的简单关联，并给出 OLS 斜率及 95% CI，同时注明其不是多变量调整效应。
+
+`statistical_report.md` 与 `stats_results.json` 同源生成。`analysis_manifest.json` 记录输入/结果 SHA256、解析后的参数及 Python/SciPy 版本；`reproduce_analysis.py` 可实际重跑分析，而不是仅保存一行命令注释。少于两个有效观测的组会保留在描述与排除记录中，并使结果标记为 `partial`。
 
 ## 好效果
 
-在本地三组非正态含缺失合成数据与 SQLite 夹具（`src/reproduce.py`、`verify_gain.py`）中：
-- 与“将 `-999/NA` 当 0 且不做前提检验”的错误基线相比，避免了均值拉偏与假阳性推断；
-- `validate` 验证报告中的描述统计均值与 JSON 一致；
-- 空表、零方差与缺失输入负面对照均安全处理，重复运行完全确定。
-（注：以上为本地合成夹具验证结果，不代表平台正式评测分数。）
+本地合成回归覆盖三组非正态缺失数据、SQLite、零方差、缺失数据集、8 个连续变量共 28 对相关、多结局校正和不足样本组。重复运行的统计 JSON 与报告散列一致；生成的重放脚本已实际执行，重算后的 `stats_results.json` 与原结果 SHA256 完全相同。
+
+数值金标准来自独立 SciPy 1.18.1 对照：无结小样本 Mann–Whitney 精确 p 值为 0.2，带结渐近 p 值为 0.791391116128；Welch 检验夹具的 $F=20$、$df_2\approx9.679012$，均与参考实现一致。禁用 SciPy 后，标准库特殊函数兜底仍通过同一检查。
+
+另使用组织方点名的公开 UCI 原始快照进行了本地压力验证：Iris 150 行产生 4 个组间结局和 6 对相关；Wine 178 行产生 13 个组间结局和 78 对相关，实际覆盖 ANOVA、Welch ANOVA 与 Kruskal–Wallis 三类选择；Concrete 1030 行在显式强度目标下产生 8 个目标关联。Concrete 的 OLS 斜率及 95% CI 与 SciPy 的最大绝对差分别约为 $4.45\times10^{-7}$ 和 $4.84\times10^{-7}$，Pearson $r$ 的最大差 $4.90\times10^{-5}$ 不超过四位小数舍入量级。原始 UCI 数据和正式案例答案未打入提交包。
+
+以上为本地可复核测试，不是平台固定案例成绩，也不证明任意配对、聚类或因果设计的适用性。

@@ -10,7 +10,13 @@ python /skills/weekly-skill/scripts/workflow.py analyze --input /input --work /a
 python /skills/weekly-skill/scripts/workflow.py validate --input /input --out /app/output
 ```
 
-Optional flags on `analyze`: `--group-col <name>`, `--value-col <name>`, `--source <path>`.
+Optional flags on `analyze`: `--group-col <name>`, `--value-col <name>`, `--source <path>`. Independent-group selection supports Welch t/Mann–Whitney and ordinary ANOVA/Welch ANOVA/Kruskal–Wallis. Reports include statistics/df, effect sizes and intervals, within-outcome post-hoc correction, across-outcome correction, and pairwise-correlation correction. All numeric columns are retained; an explicit continuous target without a group column produces target-focused simple associations. Paired/repeated designs require design information and must not be treated as independent.
+
+`reproduce_analysis.py` is executable, not only an invocation comment. `analysis_manifest.json` records source/result hashes, resolved parameters and runtime versions. Replay with:
+
+```bash
+python /app/output/reproduce_analysis.py --input /input --work /app/work/replay --out /app/work/replayed
+```
 
 ## Dependencies
 
