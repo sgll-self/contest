@@ -69,6 +69,10 @@
   "export": {
     "format": "TIFF",
     "requested_dpi": 300,
+    "figure_text_layout": {
+      "adjustments": [],
+      "remaining_collisions": []
+    },
     "native_raster_pixels": [
       1051,
       788

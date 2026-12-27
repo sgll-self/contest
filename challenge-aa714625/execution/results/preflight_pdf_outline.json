@@ -43,7 +43,7 @@
     },
     "min_line_width_pt": {
       "required": ">= 0.5",
-      "measured": 0.800000011920929,
+      "measured": 0.5,
       "pass": true,
       "measurement_source": "actual PDF drawing widths/EPS setlinewidth operators"
     },
@@ -55,7 +55,7 @@
     },
     "file_size_mb": {
       "required": "<= 5",
-      "measured": 0.02099323272705078,
+      "measured": 0.021079063415527344,
       "pass": true,
       "measurement_source": "filesystem byte count divided by 1024^2"
     },
@@ -72,14 +72,22 @@
   "export": {
     "format": "PDF",
     "requested_dpi": null,
+    "figure_text_layout": {
+      "adjustments": [],
+      "remaining_collisions": []
+    },
+    "native_image_resolution": [],
     "transparency_flattening": {
-      "composited_color_fields": 44,
+      "composited_color_fields": 49,
+      "composited_images": 0,
+      "vector_rasterization_disabled": 0,
       "unsupported_alpha_images": 0
     },
     "font_outlining": {
       "text_objects_outlined": 14,
       "outline_failures": []
-    }
+    },
+    "rasterization_dpi": 301
   },
   "limitations": [
     "Edge clearance is a rendered-border heuristic, not a claim of external viewer compatibility."

@@ -22,7 +22,7 @@
     "pdf": {
       "exit_code": 0,
       "all_pass": true,
-      "file_bytes": 12097,
+      "file_bytes": 12101,
       "checks": {
         "file_readable": true,
         "format": true,
@@ -40,7 +40,7 @@
     "eps": {
       "exit_code": 0,
       "all_pass": true,
-      "file_bytes": 32600,
+      "file_bytes": 32880,
       "checks": {
         "file_readable": true,
         "format": true,
@@ -57,7 +57,7 @@
     "pdf_outline": {
       "exit_code": 0,
       "all_pass": true,
-      "file_bytes": 22013,
+      "file_bytes": 22103,
       "checks": {
         "file_readable": true,
         "format": true,
@@ -75,7 +75,7 @@
     "eps_outline": {
       "exit_code": 0,
       "all_pass": true,
-      "file_bytes": 71766,
+      "file_bytes": 71989,
       "checks": {
         "file_readable": true,
         "format": true,
@@ -90,8 +90,81 @@
       "preview_exists": false
     }
   },
-  "outline_reference_mean_abs_pixel_difference": 0.030243872048057396,
+  "stress_exports": {
+    "stress_tiff_cmyk": {
+      "exit_code": 0,
+      "all_pass": true,
+      "file_bytes": 13251202,
+      "failed_checks": [],
+      "remaining_text_collisions": []
+    },
+    "stress_tiff_gray": {
+      "exit_code": 0,
+      "all_pass": true,
+      "file_bytes": 318452,
+      "failed_checks": [],
+      "remaining_text_collisions": []
+    },
+    "stress_pdf_embed": {
+      "exit_code": 0,
+      "all_pass": true,
+      "file_bytes": 29527,
+      "failed_checks": [],
+      "remaining_text_collisions": []
+    },
+    "stress_pdf_outline": {
+      "exit_code": 0,
+      "all_pass": true,
+      "file_bytes": 37044,
+      "failed_checks": [],
+      "remaining_text_collisions": []
+    },
+    "stress_pdf_transparent": {
+      "exit_code": 0,
+      "all_pass": true,
+      "file_bytes": 44347,
+      "failed_checks": [],
+      "remaining_text_collisions": []
+    },
+    "stress_eps_embed": {
+      "exit_code": 0,
+      "all_pass": true,
+      "file_bytes": 2172463,
+      "failed_checks": [],
+      "remaining_text_collisions": []
+    },
+    "stress_eps_outline": {
+      "exit_code": 0,
+      "all_pass": true,
+      "file_bytes": 2212710,
+      "failed_checks": [],
+      "remaining_text_collisions": []
+    },
+    "stress_pdf_short": {
+      "exit_code": 0,
+      "all_pass": false,
+      "file_bytes": 28109,
+      "failed_checks": [
+        "figure_text_clearance"
+      ],
+      "remaining_text_collisions": [
+        {
+          "figure_text": "Synthetic stress fixture",
+          "axis_text": "Time $t$ (min); $\\bar{x}=0.5$",
+          "overlap_px": [
+            52.10765273313001,
+            11.669270833333332
+          ]
+        }
+      ]
+    }
+  },
+  "outline_reference_mean_abs_pixel_difference": 0.021708641834971756,
   "outline_visual_similarity": true,
+  "stress_outline_reference_mean_abs_pixel_difference": 0.030293567499466243,
+  "stress_layout_collision_free": true,
+  "stress_short_infeasible_rejected": true,
+  "stress_passed": true,
   "negative_controls_passed": true,
   "official_root_entrypoint": true,
   "per_case_timeout_seconds": 120,

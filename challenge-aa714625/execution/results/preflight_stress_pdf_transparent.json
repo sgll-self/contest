@@ -1,0 +1,105 @@
+{
+  "file": "transparent.pdf",
+  "all_pass": true,
+  "checks": {
+    "file_readable": {
+      "required": true,
+      "measured": true,
+      "pass": true,
+      "measurement_source": "reopened exported file"
+    },
+    "format": {
+      "required": "PDF",
+      "measured": "PDF",
+      "pass": true,
+      "measurement_source": "file parser and single-page check"
+    },
+    "width_mm": {
+      "required": 89.0,
+      "measured": 88.99999927944606,
+      "pass": true,
+      "measurement_source": "actual page box or TIFF pixels and DPI"
+    },
+    "height_mm": {
+      "required": "<= 240",
+      "measured": 66.75000080532499,
+      "pass": true,
+      "measurement_source": "actual page box or TIFF pixels and DPI"
+    },
+    "vector_content": {
+      "required": true,
+      "measured": {
+        "paths": 59,
+        "images": 2
+      },
+      "pass": true,
+      "measurement_source": "PDF drawing operators/EPS source inspection"
+    },
+    "fonts": {
+      "required": "embed",
+      "measured": "TrueType",
+      "pass": true,
+      "measurement_source": "PyMuPDF embedded-font extraction and text extraction"
+    },
+    "min_line_width_pt": {
+      "required": ">= 0.5",
+      "measured": 0.5,
+      "pass": true,
+      "measurement_source": "actual PDF drawing widths/EPS setlinewidth operators"
+    },
+    "dpi": {
+      "required": ">= 300",
+      "measured": 301.00000057166756,
+      "pass": true,
+      "measurement_source": "embedded pixel dimensions divided by actual PDF placement size"
+    },
+    "file_size_mb": {
+      "required": "<= 25",
+      "measured": 0.04229259490966797,
+      "pass": true,
+      "measurement_source": "filesystem byte count divided by 1024^2"
+    },
+    "edge_clearance": {
+      "required": "no detected edge clipping",
+      "measured": {
+        "border_content_ratio": 0.0,
+        "heuristic_threshold": 0.02
+      },
+      "pass": true,
+      "measurement_source": "rendered preview border heuristic; inspect preview visually"
+    }
+  },
+  "export": {
+    "format": "PDF",
+    "requested_dpi": null,
+    "figure_text_layout": {
+      "adjustments": [
+        {
+          "parameter": "bottom",
+          "value": 0.26398564967588445,
+          "figure_text": "Synthetic stress fixture",
+          "axis_text": "Time $t$ (min); $\\bar{x}=0.5$"
+        }
+      ],
+      "remaining_collisions": []
+    },
+    "native_image_resolution": [
+      {
+        "artist": "AxesImage",
+        "source_pixels": [
+          900,
+          900
+        ],
+        "native_effective_dpi": [
+          335.0021536647094,
+          635.9371649757209
+        ],
+        "native_source_below_requested_dpi": false
+      }
+    ],
+    "rasterization_dpi": 301
+  },
+  "limitations": [
+    "Edge clearance is a rendered-border heuristic, not a claim of external viewer compatibility."
+  ]
+}

@@ -1,0 +1,92 @@
+{
+  "file": "gray.tiff",
+  "all_pass": true,
+  "checks": {
+    "file_readable": {
+      "required": true,
+      "measured": true,
+      "pass": true,
+      "measurement_source": "reopened exported file"
+    },
+    "format": {
+      "required": "TIFF",
+      "measured": "TIFF",
+      "pass": true,
+      "measurement_source": "file parser and single-page check"
+    },
+    "width_mm": {
+      "required": 89.0,
+      "measured": 88.98466666666666,
+      "pass": true,
+      "measurement_source": "actual page box or TIFF pixels and DPI"
+    },
+    "height_mm": {
+      "required": "<= 240",
+      "measured": 66.7385,
+      "pass": true,
+      "measurement_source": "actual page box or TIFF pixels and DPI"
+    },
+    "dpi": {
+      "required": 1200,
+      "measured": 1200.0,
+      "pass": true,
+      "measurement_source": "TIFF metadata after native rasterization"
+    },
+    "color_mode": {
+      "required": "Grayscale",
+      "measured": "Grayscale",
+      "pass": true,
+      "measurement_source": "Pillow image mode"
+    },
+    "compression": {
+      "required": "LZW",
+      "measured": "LZW",
+      "pass": true,
+      "measurement_source": "Pillow TIFF compression tag"
+    },
+    "transparency": {
+      "required": "none",
+      "measured": "none",
+      "pass": true,
+      "measurement_source": "TIFF mode contains no alpha channel"
+    },
+    "file_size_mb": {
+      "required": "<= 25",
+      "measured": 0.3036994934082031,
+      "pass": true,
+      "measurement_source": "filesystem byte count divided by 1024^2"
+    },
+    "edge_clearance": {
+      "required": "no detected edge clipping",
+      "measured": {
+        "border_content_ratio": 0.0,
+        "heuristic_threshold": 0.02
+      },
+      "pass": true,
+      "measurement_source": "rendered preview border heuristic; inspect preview visually"
+    }
+  },
+  "export": {
+    "format": "TIFF",
+    "requested_dpi": 1200,
+    "figure_text_layout": {
+      "adjustments": [
+        {
+          "parameter": "bottom",
+          "value": 0.26398564967588445,
+          "figure_text": "Synthetic stress fixture",
+          "axis_text": "Time $t$ (min); $\\bar{x}=0.5$"
+        }
+      ],
+      "remaining_collisions": []
+    },
+    "native_raster_pixels": [
+      4204,
+      3153
+    ],
+    "rasterization_dpi": 1200
+  },
+  "limitations": [
+    "Edge clearance is a rendered-border heuristic, not a claim of external viewer compatibility."
+  ]
+}

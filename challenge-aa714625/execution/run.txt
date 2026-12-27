@@ -1,1 +1,1 @@
-Official root entrypoint: TIFF, PDF, EPS, outlined PDF and outlined EPS exports re-read within a 120-second per-case timeout; see metrics and preflight reports.
+Official root entrypoint: five baseline and eight stress exports re-read within 120 seconds per case. CMYK/gray TIFF, transparency, native/effective DPI, tick widths, multiline math outlining and Figure-text collision controls included; low-native-resolution and missing-function negatives retained.

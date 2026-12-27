@@ -21,6 +21,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib import colors as mcolors
 from matplotlib import transforms as mtransforms
+from matplotlib.image import _ImageBase
 from matplotlib.patches import PathPatch
 from matplotlib.text import Text
 from matplotlib.textpath import TextPath
@@ -117,7 +118,7 @@ def load_figure(script: Path, req: Dict[str, Any]) -> Any:
         "pdf.fonttype": 42,
         "ps.fonttype": 42,
         "svg.fonttype": "none",
-        "axes.unicode_minus": False,
+        "axes.unicode_minus": True,
     })
     if isinstance(family, str) and family.strip():
         matplotlib.rcParams["font.family"] = family.strip()
@@ -131,6 +132,10 @@ def load_figure(script: Path, req: Dict[str, Any]) -> Any:
     fig = module.make_figure()
     if not isinstance(fig, matplotlib.figure.Figure):
         raise TypeError("make_figure() did not return matplotlib.figure.Figure")
+    # The input script may change rcParams; the export contract takes precedence.
+    matplotlib.rcParams["pdf.fonttype"] = 42
+    matplotlib.rcParams["ps.fonttype"] = 42
+    matplotlib.rcParams["axes.unicode_minus"] = True
     return fig
 
 
@@ -139,6 +144,9 @@ def enforce_line_width(fig: Any, minimum: float | None) -> list[float]:
     measured: list[float] = []
     if minimum is None:
         return measured
+    for ax in fig.axes:
+        # Tick mark Line2D objects are not all reached by fig.findobj().
+        ax.tick_params(axis="both", which="both", width=minimum)
     for artist in fig.findobj():
         try:
             widths = artist.get_linewidth()
@@ -167,7 +175,8 @@ def _white_composited_colors(value: Any, inherited_alpha: float | None) -> Tuple
     for color in rgba:
         alpha = float(np.clip(color[3] * alpha_multiplier, 0.0, 1.0))
         if alpha <= 0:
-            output.append((0.0, 0.0, 0.0, 0.0))
+            output.append((1.0, 1.0, 1.0, 1.0))
+            changed += 1
         elif alpha >= 1.0 - 1e-12:
             output.append((float(color[0]), float(color[1]), float(color[2]), 1.0))
             if color[3] < 1.0 or inherited_alpha is not None:
@@ -183,13 +192,41 @@ def _white_composited_colors(value: Any, inherited_alpha: float | None) -> Tuple
     return output[0], changed
 
 
-def flatten_transparency(fig: Any) -> Dict[str, int]:
-    """Remove scalar/color alpha while preserving white-background appearance.
+def _flatten_axes_image(artist: Any) -> bool:
+    """Composite RGBA/colormapped image data over white without rasterizing the figure."""
+    array = artist.get_array()
+    alpha = artist.get_alpha()
+    if array is None:
+        return False
+    raw = np.ma.asarray(array)
+    has_rgba = raw.ndim == 3 and raw.shape[-1] == 4
+    if alpha is None and not has_rgba:
+        return False
+    if raw.ndim == 2:
+        rgba = np.ma.asarray(artist.cmap(artist.norm(raw))).filled(1.0)
+    elif raw.ndim == 3 and raw.shape[-1] in {3, 4}:
+        scale = float(np.iinfo(raw.dtype).max) if np.issubdtype(raw.dtype, np.integer) else 1.0
+        values = raw.filled(scale).astype(float) / scale
+        rgba = np.ones((*raw.shape[:2], 4), dtype=float)
+        rgba[..., :3] = values[..., :3]
+        if raw.shape[-1] == 4:
+            rgba[..., 3] = values[..., 3]
+    else:
+        raise ValueError(f"Unsupported image array shape {raw.shape}")
+    if alpha is not None:
+        rgba[..., 3] *= np.asarray(alpha, dtype=float)
+    opacity = np.clip(rgba[..., 3], 0.0, 1.0)[..., None]
+    composited = opacity * np.clip(rgba[..., :3], 0.0, 1.0) + (1.0 - opacity)
+    artist.set_data(composited)
+    artist.set_alpha(None)
+    return True
 
-    Pixel-wise alpha arrays in AxesImage are deliberately left for preflight to
-    reject: deleting their alpha would change scientific image appearance.
-    """
+
+def flatten_transparency(fig: Any) -> Dict[str, int]:
+    """Remove scalar, color and image alpha with white-background compositing."""
     changes = 0
+    composited_images = 0
+    disabled_rasterization = 0
     unsupported_images = 0
     accessors = (
         ("get_color", "set_color"), ("get_facecolor", "set_facecolor"),
@@ -197,8 +234,15 @@ def flatten_transparency(fig: Any) -> Dict[str, int]:
         ("get_markeredgecolor", "set_markeredgecolor"),
     )
     for artist in fig.findobj():
-        if artist.__class__.__name__ == "AxesImage" and artist.get_alpha() is not None:
-            unsupported_images += 1
+        if hasattr(artist, "get_rasterized") and artist.get_rasterized():
+            artist.set_rasterized(False)
+            disabled_rasterization += 1
+        if isinstance(artist, _ImageBase):
+            try:
+                if _flatten_axes_image(artist):
+                    composited_images += 1
+            except (AttributeError, TypeError, ValueError):
+                unsupported_images += 1
             continue
         alpha = artist.get_alpha() if hasattr(artist, "get_alpha") else None
         scalar_alpha = float(alpha) if isinstance(alpha, (int, float, np.floating)) else None
@@ -216,7 +260,7 @@ def flatten_transparency(fig: Any) -> Dict[str, int]:
                 artist.set_alpha(None)
             except (TypeError, ValueError):
                 pass
-    return {"composited_color_fields": changes, "unsupported_alpha_images": unsupported_images}
+    return {"composited_color_fields": changes, "composited_images": composited_images, "vector_rasterization_disabled": disabled_rasterization, "unsupported_alpha_images": unsupported_images}
 
 
 def outline_text_to_paths(fig: Any) -> Dict[str, Any]:
@@ -240,16 +284,24 @@ def outline_text_to_paths(fig: Any) -> Dict[str, Any]:
             bbox = text.get_window_extent(renderer=renderer)
             if bbox.width <= 0 or bbox.height <= 0:
                 continue
-            path = TextPath((0, 0), str(text.get_text()), size=text.get_fontsize(), prop=text.get_fontproperties())
-            path = mtransforms.Affine2D().scale(fig.dpi / 72.0).rotate_deg(float(text.get_rotation())).transform_path(path)
-            path_box = path.get_extents()
-            display_transform = mtransforms.Affine2D().translate(bbox.x0 - path_box.x0, bbox.y0 - path_box.y0)
-            path = display_transform.transform_path(path)
-            # Backend-neutral mapping: custom figure artists must use normalized
-            # Figure coordinates, not Agg pixel coordinates interpreted as PDF points.
-            path = fig.transFigure.inverted().transform_path(path)
-            patch = PathPatch(path, facecolor=text.get_color(), edgecolor="none", transform=fig.transFigure, clip_on=False, zorder=text.get_zorder())
-            fig.add_artist(patch)
+            _, line_layout, _ = text._get_layout(renderer)
+            position_x, position_y = text.get_transform().transform(text.get_unitless_position())
+            new_patches = []
+            for line, _, (offset_x, offset_y) in line_layout:
+                clean_line, _ = text._preprocess_math(line)
+                if not clean_line:
+                    continue
+                path = TextPath((0, 0), clean_line, size=text.get_fontsize(), prop=text.get_fontproperties(), usetex=text.get_usetex())
+                display_transform = mtransforms.Affine2D().scale(fig.dpi / 72.0).rotate_deg(float(text.get_rotation())).translate(position_x + offset_x, position_y + offset_y)
+                path = display_transform.transform_path(path)
+                # Backend-neutral mapping: custom figure artists must use normalized
+                # Figure coordinates, not Agg pixel coordinates interpreted as PDF points.
+                path = fig.transFigure.inverted().transform_path(path)
+                patch = PathPatch(path, facecolor=text.get_color(), edgecolor="none", transform=fig.transFigure, clip_on=False, zorder=text.get_zorder())
+                patch.set_path_effects(text.get_path_effects())
+                new_patches.append(patch)
+            for patch in new_patches:
+                fig.add_artist(patch)
             text.set_visible(False)
             converted += 1
         except Exception as exc:
@@ -264,6 +316,74 @@ def border_ratio(image: Image.Image) -> float:
     nonwhite = np.any(rgb < 245, axis=2)
     border = np.concatenate((nonwhite[0, :], nonwhite[-1, :], nonwhite[:, 0], nonwhite[:, -1]))
     return float(np.mean(border))
+
+
+def _overlap_size(first: Any, second: Any) -> Tuple[float, float]:
+    return (
+        max(0.0, min(first.x1, second.x1) - max(first.x0, second.x0)),
+        max(0.0, min(first.y1, second.y1) - max(first.y0, second.y0)),
+    )
+
+
+def _axis_decorator_texts(ax: Any) -> Iterable[Any]:
+    for text in (ax.title, ax._left_title, ax._right_title, ax.xaxis.label, ax.yaxis.label):
+        if text.get_visible() and str(text.get_text()):
+            yield text
+    for axis, limits in ((ax.xaxis, ax.get_xlim()), (ax.yaxis, ax.get_ylim())):
+        lower, upper = min(limits), max(limits)
+        for tick in list(axis.majorTicks) + list(axis.minorTicks):
+            if not lower <= tick.get_loc() <= upper:
+                continue
+            for text in (tick.label1, tick.label2):
+                if text.get_visible() and str(text.get_text()):
+                    yield text
+
+
+def avoid_figure_text_collisions(fig: Any, max_adjustments: int = 8) -> Dict[str, Any]:
+    """Reserve space for Figure-level footnotes/titles only when bboxes collide."""
+    adjustments: list[Dict[str, Any]] = []
+    remaining: list[Dict[str, Any]] = []
+    for _ in range(max_adjustments + 1):
+        fig.canvas.draw()
+        renderer = fig.canvas.get_renderer()
+        collisions = []
+        for figure_text in fig.texts:
+            if not figure_text.get_visible() or not str(figure_text.get_text()):
+                continue
+            figure_box = figure_text.get_window_extent(renderer=renderer)
+            for ax in fig.axes:
+                for axis_text in _axis_decorator_texts(ax):
+                    axis_box = axis_text.get_window_extent(renderer=renderer)
+                    width, height = _overlap_size(figure_box, axis_box)
+                    if width > 1.0 and height > 1.0:
+                        collisions.append((width * height, figure_text, axis_text, figure_box, axis_box, width, height))
+        if not collisions:
+            remaining = []
+            break
+        _, figure_text, axis_text, figure_box, axis_box, width, height = max(collisions, key=lambda item: item[0])
+        remaining = [{"figure_text": str(figure_text.get_text()), "axis_text": str(axis_text.get_text()), "overlap_px": [width, height]}]
+        if len(adjustments) >= max_adjustments:
+            break
+        params = fig.subplotpars
+        vertical_gap = (height + 0.04 * fig.dpi) / fig.bbox.height
+        horizontal_gap = (width + 0.04 * fig.dpi) / fig.bbox.width
+        kwargs: Dict[str, float] = {}
+        if figure_box.y0 + figure_box.y1 <= axis_box.y0 + axis_box.y1:
+            kwargs["bottom"] = min(params.top - 0.25, params.bottom + vertical_gap)
+        elif figure_box.y0 + figure_box.y1 >= axis_box.y0 + axis_box.y1:
+            kwargs["top"] = max(params.bottom + 0.25, params.top - vertical_gap)
+        elif figure_box.x0 + figure_box.x1 <= axis_box.x0 + axis_box.x1:
+            kwargs["left"] = min(params.right - 0.25, params.left + horizontal_gap)
+        else:
+            kwargs["right"] = max(params.left + 0.25, params.right - horizontal_gap)
+        key = next(iter(kwargs))
+        if kwargs[key] <= 0 or kwargs[key] >= 1 or abs(kwargs[key] - getattr(params, key)) < 1e-6:
+            break
+        if fig.get_layout_engine() is not None:
+            fig.set_layout_engine("none")
+        fig.subplots_adjust(**kwargs)
+        adjustments.append({"parameter": key, "value": kwargs[key], "figure_text": str(figure_text.get_text()), "axis_text": str(axis_text.get_text())})
+    return {"adjustments": adjustments, "remaining_collisions": remaining}
 
 
 def export_tiff(fig: Any, target: Path, req: Dict[str, Any], dpi: int, mode: str, compression: str, work: Path) -> Dict[str, Any]:
@@ -281,11 +401,38 @@ def export_tiff(fig: Any, target: Path, req: Dict[str, Any], dpi: int, mode: str
         if compression.lower() not in {"none", "raw", "uncompressed"}:
             save_kwargs["compression"] = compression
         converted.save(target, format="TIFF", **save_kwargs)
-        converted.save(work / "preview.png", format="PNG")
+        preview_image = converted if converted.mode in {"RGB", "L"} else converted.convert("RGB")
+        preview_image.save(work / "preview.png", format="PNG")
     return {"native_raster_pixels": list(Image.open(png).size), "rasterization_dpi": dpi}
 
 
-def export_vector(fig: Any, target: Path, fmt: str, transparency_allowed: bool, outline: bool) -> Dict[str, Any]:
+def audit_native_image_resolution(fig: Any, required_dpi: int) -> list[Dict[str, Any]]:
+    """Measure native image detail separately from renderer-resampled PDF pixels."""
+    fig.canvas.draw()
+    renderer = fig.canvas.get_renderer()
+    records: list[Dict[str, Any]] = []
+    for image in fig.findobj(_ImageBase):
+        array = image.get_array()
+        if array is None:
+            continue
+        shape = np.asarray(array).shape
+        if len(shape) < 2:
+            continue
+        pixel_height, pixel_width = int(shape[0]), int(shape[1])
+        bbox = image.get_window_extent(renderer=renderer)
+        if bbox.width <= 0 or bbox.height <= 0:
+            continue
+        native_x = float(pixel_width * fig.dpi / bbox.width)
+        native_y = float(pixel_height * fig.dpi / bbox.height)
+        preserve = bool(min(native_x, native_y) < required_dpi - 0.5)
+        records.append({
+            "artist": image.__class__.__name__, "source_pixels": [pixel_width, pixel_height],
+            "native_effective_dpi": [native_x, native_y], "native_source_below_requested_dpi": preserve,
+        })
+    return records
+
+
+def export_vector(fig: Any, target: Path, fmt: str, transparency_allowed: bool, outline: bool, dpi: int) -> Dict[str, Any]:
     # Do not use bbox_inches='tight': that changes the requested physical size.
     details: Dict[str, Any] = {}
     if not transparency_allowed:
@@ -293,7 +440,11 @@ def export_vector(fig: Any, target: Path, fmt: str, transparency_allowed: bool, 
     if outline:
         details["font_outlining"] = outline_text_to_paths(fig)
     fig.canvas.draw()
-    fig.savefig(target, format=fmt, facecolor=fig.get_facecolor(), edgecolor="none", transparent=False)
+    # A small real oversampling margin avoids sub-threshold effective DPI from
+    # integer pixel rounding at PDF placement boundaries.
+    raster_dpi = max(dpi + 1, int(math.ceil(dpi * 1.001)))
+    details["rasterization_dpi"] = raster_dpi
+    fig.savefig(target, format=fmt, dpi=raster_dpi, facecolor=fig.get_facecolor(), edgecolor="none", transparent=False)
     return details
 
 
@@ -402,7 +553,7 @@ def inspect_eps(path: Path, preview: Path) -> Dict[str, Any]:
     transparency_details = re.findall(r"^.*(?:setopacityalpha|setconstantalpha|\/SMask\b|\/ca\s|\/CA\s).*$", text, re.M)
     data: Dict[str, Any] = {
         "readable": bool(match), "format": "EPS", "pages": 1 if match else None, "size_mm": size_mm,
-        "fonts_declared": fonts_declared, "fonts_embedded": embedded_fonts,
+        "fonts_declared": fonts_declared, "fonts_embedded": embedded_fonts, "has_type3_fonts": bool(re.search(r"/FontType\s+3\b", text)),
         "vector_path_count": len(re.findall(r"\b(?:moveto|lineto|curveto|m|l|c)\b", text)),
         "image_count": len(re.findall(r"\b(?:colorimage|image)\b", text)),
         "minimum_line_width_pt": min(line_widths) if line_widths else None, "line_widths_pt": line_widths,
@@ -472,16 +623,20 @@ def run(requirements_path: Path, figure_script: Path, out_dir: Path) -> int:
             fig.tight_layout(pad=0.4)
         except Exception:
             pass
+    layout_details: Dict[str, Any] = {}
+    if bool(setting(req, ("tight_layout", "prevent_clipping"), True)):
+        layout_details = avoid_figure_text_collisions(fig)
     line_widths = enforce_line_width(fig, min_line)
-    export_details: Dict[str, Any] = {}
+    export_details: Dict[str, Any] = {"figure_text_layout": layout_details}
     with tempfile.TemporaryDirectory(prefix="artwork_export_") as tmp:
         work = Path(tmp)
         if fmt == "tif":
-            export_details = export_tiff(fig, target, req, dpi, mode, compression, work)
+            export_details.update(export_tiff(fig, target, req, dpi, mode, compression, work))
             if (work / "preview.png").is_file():
                 (out_dir / "preview.png").write_bytes((work / "preview.png").read_bytes())
         else:
-            export_details = export_vector(fig, target, fmt, transparency_allowed, font_mode == "outline")
+            export_details["native_image_resolution"] = audit_native_image_resolution(fig, dpi)
+            export_details.update(export_vector(fig, target, fmt, transparency_allowed, font_mode == "outline", dpi))
     plt.close(fig)
 
     preview = out_dir / "preview.png"
@@ -525,8 +680,8 @@ def run(requirements_path: Path, figure_script: Path, out_dir: Path) -> int:
             else:
                 font_records = measured.get("fonts_embedded", [])
                 has_text = int(measured.get("text_operator_count") or 0) > 0
-                font_pass = bool(font_records) or not has_text
-                font_measured = "TrueType" if font_pass else {"embedded": font_records, "text_operators": measured.get("text_operator_count")}
+                font_pass = (bool(font_records) or not has_text) and not measured.get("has_type3_fonts")
+                font_measured = "TrueType" if font_pass else {"embedded": font_records, "text_operators": measured.get("text_operator_count"), "type3": measured.get("has_type3_fonts")}
                 font_source = "EPS font dictionaries, glyph data and text operators"
         else:
             if fmt == "pdf":
@@ -545,6 +700,11 @@ def run(requirements_path: Path, figure_script: Path, out_dir: Path) -> int:
         if fmt == "pdf" and int(measured.get("image_count") or 0) > 0:
             observed_dpi = measured.get("minimum_image_dpi")
             check("dpi", f">= {dpi}", observed_dpi, observed_dpi is not None and observed_dpi + 1e-6 >= dpi, "embedded pixel dimensions divided by actual PDF placement size")
+        native_records = export_details.get("native_image_resolution", [])
+        native_minima = [min(item["native_effective_dpi"]) for item in native_records]
+        insufficient_native = [item for item in native_records if item.get("native_source_below_requested_dpi")]
+        if insufficient_native:
+            check("native_image_dpi", f">= {dpi}", min(native_minima), False, "native source pixels and pre-export placement; renderer resampling is not counted as recovered detail")
         if not transparency_allowed:
             check("transparency", "none", measured.get("transparency_details") or "none", not measured.get("has_transparency"), "PDF ExtGState/SMask/page-group or EPS transparency-operator inspection")
     max_mb = number(setting(req, ("max_file_size_mb", "file_size_max_mb")))
@@ -557,10 +717,19 @@ def run(requirements_path: Path, figure_script: Path, out_dir: Path) -> int:
     ratio = measured.get("border_content_ratio")
     if ratio is not None:
         check("edge_clearance", "no detected edge clipping", {"border_content_ratio": ratio, "heuristic_threshold": 0.02}, ratio <= 0.02, "rendered preview border heuristic; inspect preview visually")
+    if layout_details.get("remaining_collisions"):
+        check("figure_text_clearance", "no Figure-level text overlap", layout_details["remaining_collisions"], False, "Figure and axis text bounding boxes after bounded layout adjustment")
+    limitations = ["Edge clearance is a rendered-border heuristic, not a claim of external viewer compatibility."]
+    if fmt == "eps" and not measured.get("preview_rendered"):
+        limitations.append("EPS preview could not be rendered; no visual compatibility is claimed.")
+    if layout_details.get("remaining_collisions"):
+        limitations.append("Figure-level text collision remains after bounded layout adjustment; inspect the actual preview.")
+    if any(item.get("native_source_below_requested_dpi") for item in export_details.get("native_image_resolution", [])):
+        limitations.append("A native embedded bitmap is below the requested effective DPI; native resolution is reported separately and renderer resampling is not counted as restored detail.")
     preflight = {
         "file": str(relative), "all_pass": all(item["pass"] for item in checks.values()), "checks": checks,
         "export": {"format": expected_format, "requested_dpi": dpi if fmt == "tif" else None, **export_details},
-        "limitations": ["Edge clearance is a rendered-border heuristic, not a claim of external viewer compatibility."] + (["EPS preview could not be rendered; no visual compatibility is claimed."] if fmt == "eps" and not measured.get("preview_rendered") else []),
+        "limitations": limitations,
     }
     write_json(out_dir / "preflight.json", preflight)
 
